@@ -132,7 +132,7 @@ ls package.json
 
 Si no aparece `package.json`, estás en otra carpeta. No ejecutes la instalación hasta ubicarte correctamente.
 
-### A3. Instalar todas las dependencias
+### A3. Instalar todas las dependencias (método preparado para Android)
 
 **15. Confirmar la versión de Node.js dentro del proyecto**
 
@@ -140,23 +140,19 @@ Si no aparece `package.json`, estás en otra carpeta. No ejecutes la instalació
 node -v
 ```
 
-**16. Instalar dependencias usando el archivo de bloqueo**
+**16. Ejecutar el instalador específico de Termux**
 
 ```bash
-npm ci
+bash scripts/install-termux.sh
 ```
 
-Este comando instala las versiones fijadas en `package-lock.json`. Puede tardar varios minutos. No cierres Termux.
+Este instalador prepara las herramientas del sistema, configura la compilación nativa de Node.js para Android, instala las versiones fijadas en `package-lock.json` y prueba SQLite, los módulos multimedia y FFmpeg. Puede tardar varios minutos. No cierres Termux.
 
-**17. Si npm ci informa que el package-lock está desactualizado o no coincide**
+**17. No reemplazarlo por `npm install` a ciegas**
 
-Usá este comando como alternativa:
+En Termux, `node-gyp` puede descargar cabeceras oficiales de Node que no están preparadas para Android y detenerse con `Undefined variable android_ndk_path`. El instalador configura `GYP_DEFINES` y, cuando están disponibles, las cabeceras locales de Termux antes de instalar.
 
-```bash
-npm install
-```
-
-No ejecutes `npm ci` y `npm install` repetidamente sin leer el error. Si falla la descarga de Baileys, revisá la sección de errores antes de reintentar.
+Si el instalador se detiene, guardá el primer error real y revisá la sección C. No borres `owner.json`, sesiones ni bases de datos.
 
 **18. Comprobar que npm reconoce las dependencias**
 
@@ -354,11 +350,13 @@ ls package.json
 
 ### B4. Instalar dependencias
 
-**16. Instalar usando package-lock.json**
+**16. Ejecutar el instalador para Debian/Ubuntu**
 
 ```bash
-npm ci
+bash scripts/install-linux.sh
 ```
+
+El instalador verifica Node.js y npm, instala bibliotecas de compilación, instala las versiones bloqueadas, comprueba SQLite y carga los módulos multimedia. Si tu panel no permite `sudo`, instalá las dependencias del sistema desde el panel o pedile al proveedor que las habilite.
 
 **17. Revisar el árbol de dependencias**
 
@@ -366,13 +364,7 @@ npm ci
 npm ls --depth=0
 ```
 
-Si `npm ci` indica que el lockfile no coincide con package.json, probá una sola vez:
-
-```bash
-npm install
-```
-
-Si el proveedor bloquea GitHub o compilación de módulos nativos, necesitás que habilite esas operaciones; no hay un comando local que pueda saltar esa restricción del hosting.
+Si el proveedor bloquea GitHub o la compilación de módulos nativos, necesitás que habilite esas operaciones; ningún comando de npm puede saltar esa restricción del hosting.
 
 ### B5. Configurar e iniciar
 
@@ -433,6 +425,27 @@ npm -v
 ```
 
 Si Node existe pero npm no, repará la instalación de Node.js desde el gestor de paquetes de tu sistema.
+
+### 0. Termux: `Undefined variable android_ndk_path` en better-sqlite3
+
+Este error aparece cuando node-gyp usa cabeceras oficiales descargadas de Node.js que no contienen la configuración adaptada de Termux. No es un problema de las advertencias `deprecated`.
+
+**Solución recomendada:** desde la carpeta raíz del proyecto, ejecutá el instalador completo:
+
+```bash
+bash scripts/install-termux.sh
+```
+
+Si necesitás repetir solamente la instalación luego de haber preparado las herramientas:
+
+```bash
+cd ~/LUCIO-IA
+export GYP_DEFINES="android_ndk_path=''"
+[ -f "$PREFIX/include/node/common.gypi" ] && export npm_config_nodedir="$PREFIX"
+npm ci --foreground-scripts
+```
+
+El instalador usa las cabeceras locales de Termux cuando existen y define la variable que falta como compatibilidad. Si después aparece otro error de compilación, no repitas la instalación: conservá el primer error nuevo, porque puede corresponder a otra dependencia nativa como canvas o sharp.
 
 ### 3. Baileys falla al descargarse / `EALLOWGIT` / error Git
 
@@ -622,3 +635,8 @@ No borres `owner.json`, archivos de API, bases de datos o sesión para intentar 
 *Prepará · Instalá · Configurá · Vinculá · Iniciá*
 
 </div>
+
+
+## 🧪 D. Comprobaciones automáticas del repositorio
+
+Cada cambio en código JavaScript o dependencias ejecuta el flujo **Verificar instalación y sintaxis** en GitHub Actions. En Linux comprueba la instalación desde el lockfile, SQLite, los módulos multimedia y la sintaxis de los archivos JavaScript. La ejecución de CI no reemplaza una prueba real de WhatsApp ni una prueba física en Termux.
