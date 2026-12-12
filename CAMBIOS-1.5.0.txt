@@ -1,0 +1,22 @@
+LUCIO-IA 1.5.0
+
+- SSA: evita que el limpiador temporal borre entradas durante conversiones de hasta 60 segundos; temporales se retienen 24 horas.
+- SSA: elimina la opción FFmpeg -vsync obsoleta; conserva los perfiles originales de 60/30 FPS y duración máxima de 60 s.
+- Añadidos comandos .antibots on/off y .antilinkG on/off al menú de grupos.
+- AntiLinkG: borra cualquier enlace y expulsa al remitente no administrador; respeta administradores y propietario.
+- Nueva identidad visual Lucio 1.5.0 aplicada a los menús.
+
+Nota: la detección universal de bots/subbots no está expuesta por WhatsApp/Baileys. AntiBots solo puede actuar sobre cuentas que la metadata marque explícitamente como bot; no se inventa detección por nombre para evitar expulsiones falsas.
+
+NUEVAS FUNCIONES OWNER (09/12/2026)
+- Auto Read: comandos .autoread/.autoleer (también alias .autoreload) on/off; marca mensajes entrantes como leídos. Desactivado por defecto.
+- Anti llamadas: .antillamadas on/off; intenta rechazar llamadas entrantes y bloquear al contacto. Desactivado por defecto.
+- Anti privados: .antiprivados on/off; envía 5 advertencias y bloquea al contacto al siguiente mensaje privado. Desactivado por defecto.
+- Los tres controles se agregaron al menú owner. Allmenu los recoge automáticamente desde los plugins cargados.
+
+Actualización de diciembre — correcciones solicitadas:
+- /recortar y /recorta: corregido el texto de ayuda que provocaba un error de sintaxis.
+- /recortar: mantiene soporte para foto, video y sticker; el video conserva duración y no fija FPS.
+- Subbots: el despacho ahora entrega al plugin el contenido multimedia citado (extendedText/image/video/document), para que /recortar pueda procesarlo.
+- /setcanal: se amplió la lectura del nombre del canal para formatos de metadata con thread_metadata.name.text.
+- RPG navideño: agregado plugins/pluginsrpg/NavidadRPG.js con /navidad y nueve actividades; las recompensas actualizan créditos, XP, niveles y colección navideña en luciorpg.json. Cada actividad tiene cooldown individual de 24 horas.

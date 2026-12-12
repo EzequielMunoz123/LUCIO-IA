@@ -1,0 +1,599 @@
+{
+  "personajes": [],
+  "usuarios": [],
+  "esclavos": [],
+  "banco": {
+    "montoTotal": 20000000,
+    "plazo": {
+      "valor": 24,
+      "unidad": "h",
+      "ms": 86400000,
+      "texto": "24h"
+    },
+    "tasaInteres": 0.2,
+    "frecuenciaCobroMs": 1800000,
+    "prestamos": []
+  },
+  "mascotas": [
+    {
+      "nombre": "🦜Loro_Arcoíris",
+      "imagen": "https://cdn.russellxz.click/fc76da3c.jpeg",
+      "precio": 87000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Canto_Hipnótico",
+          "nivel": 1
+        },
+        {
+          "nombre": "Alas_Radiales",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐍Serpiente_Esmeralda",
+      "imagen": "https://cdn.russellxz.click/b5b91d88.jpeg",
+      "precio": 86000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Camuflaje_Perfecto",
+          "nivel": 1
+        },
+        {
+          "nombre": "Veneno_Sutil",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐘Elefante_Cósmico",
+      "imagen": "https://cdn.russellxz.click/4bdae92e.jpeg",
+      "precio": 99000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Memoria_Infinita",
+          "nivel": 1
+        },
+        {
+          "nombre": "Pisada_Estelar",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦋Mariposa_Lunar",
+      "imagen": "https://cdn.russellxz.click/23221a21.jpeg",
+      "precio": 88000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Alas_Brillantes",
+          "nivel": 1
+        },
+        {
+          "nombre": "Polvo_Mágico",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐸Rana_Melódica",
+      "imagen": "https://cdn.russellxz.click/a430b621.jpeg",
+      "precio": 85000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Salto_Rítmico",
+          "nivel": 1
+        },
+        {
+          "nombre": "Canto_Encantador",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦚Pavo_Real_Mágico",
+      "imagen": "https://cdn.russellxz.click/b64b2ffa.jpeg",
+      "precio": 96000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Plumas_Hipnóticas",
+          "nivel": 1
+        },
+        {
+          "nombre": "Danza_Elegante",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐊Cocodrilo_Sonriente",
+      "imagen": "https://cdn.russellxz.click/13870a59.jpeg",
+      "precio": 94000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Mandíbula_Poderosa",
+          "nivel": 1
+        },
+        {
+          "nombre": "Piel_Indestructible",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦩Flamenco_Luminoso",
+      "imagen": "https://cdn.russellxz.click/2053e3f3.jpeg",
+      "precio": 97000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Equilibrio_Sublime",
+          "nivel": 1
+        },
+        {
+          "nombre": "Elegancia_Flameante",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐙Pulpo_Genio",
+      "imagen": "https://cdn.russellxz.click/5f725386.jpeg",
+      "precio": 99000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Tentáculos_Múltiples",
+          "nivel": 1
+        },
+        {
+          "nombre": "Mente_Estratega",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐦Colibrí_Electrico",
+      "imagen": "https://cdn.russellxz.click/fd785a3f.jpeg",
+      "precio": 95000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Velocidad_Lumínica",
+          "nivel": 1
+        },
+        {
+          "nombre": "Zumbido_Energético",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐐Cabra_Mística",
+      "imagen": "https://cdn.russellxz.click/b8f65d1b.jpeg",
+      "precio": 97000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Salto_Dimensional",
+          "nivel": 1
+        },
+        {
+          "nombre": "Cuerno_Energético",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐈‍⬛Gato",
+      "imagen": "https://cdn.russellxz.click/66598ce1.jpg",
+      "precio": 82000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Sigilo_nocturno",
+          "nivel": 1
+        },
+        {
+          "nombre": "Agilidad_felina",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐕Perro",
+      "imagen": "https://cdn.russellxz.click/a8385cce.jpg",
+      "precio": 72500,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Lealtad_inquebrantable",
+          "nivel": 1
+        },
+        {
+          "nombre": "Olfato_agudo",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐓Gallo",
+      "imagen": "https://cdn.russellxz.click/0867dfc2.jpg",
+      "precio": 71800,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Canto_de_guerra",
+          "nivel": 1
+        },
+        {
+          "nombre": "Picotazo_rápido",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦊Zorro",
+      "imagen": "https://cdn.russellxz.click/1f73ea6d.jpg",
+      "precio": 723000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Astucia_Salvaje",
+          "nivel": 1
+        },
+        {
+          "nombre": "Velocidad_Sigilosa",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐻Oso",
+      "imagen": "https://cdn.russellxz.click/fb6d1769.jpg",
+      "precio": 73500,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Fuerza_Colosal",
+          "nivel": 1
+        },
+        {
+          "nombre": "Instinto_Protector",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦉Búho",
+      "imagen": "https://cdn.russellxz.click/bc01ed95.jpg",
+      "precio": 62800,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Visión_Nocturna",
+          "nivel": 1
+        },
+        {
+          "nombre": "Vuelo_Silencioso",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦝Mapache",
+      "imagen": "https://cdn.russellxz.click/2fdd115c.jpg",
+      "precio": 72800,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Astucia_Traviesa",
+          "nivel": 1
+        },
+        {
+          "nombre": "Manos_Hábiles",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐧Pingüino",
+      "imagen": "https://cdn.russellxz.click/813409ca.jpg",
+      "precio": 62700,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Deslizamiento_Ágil",
+          "nivel": 1
+        },
+        {
+          "nombre": "Frío_Resistente",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐰Conejo",
+      "imagen": "https://cdn.russellxz.click/87072eb6.jpg",
+      "precio": 62600,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Saltos_Veloces",
+          "nivel": 1
+        },
+        {
+          "nombre": "Suavidad_Absoluta",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦊Zorro_Chibi",
+      "imagen": "https://cdn.russellxz.click/e2412f3e.jpg",
+      "precio": 82900,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Astucia_Encantadora",
+          "nivel": 1
+        },
+        {
+          "nombre": "Cola_Espléndida",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐢Tortuga_Cute",
+      "imagen": "https://cdn.russellxz.click/4a7b64d6.jpg",
+      "precio": 62700,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Caparazón_Defensivo",
+          "nivel": 1
+        },
+        {
+          "nombre": "Movimiento_Pausado",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐼Panda_Kawaii",
+      "imagen": "https://cdn.russellxz.click/c5aaf245.jpg",
+      "precio": 72800,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Abrazos_Suaves",
+          "nivel": 1
+        },
+        {
+          "nombre": "Dulzura_Insuperable",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐺Lobo_Kawaii",
+      "imagen": "https://cdn.russellxz.click/8fbbb75e.jpg",
+      "precio": 72000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Astucia_Indomable",
+          "nivel": 1
+        },
+        {
+          "nombre": "Velocidad_Fantasma",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐉Dragón_Chibi",
+      "imagen": "https://cdn.russellxz.click/79cc3d87.jpg",
+      "precio": 75000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Aliento_Mágico",
+          "nivel": 1
+        },
+        {
+          "nombre": "Vuelo_Encantado",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦁León_Rey",
+      "imagen": "https://cdn.russellxz.click/773d5c87.jpg",
+      "precio": 74000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Melena_Resplandeciente",
+          "nivel": 1
+        },
+        {
+          "nombre": "Rugido_Poderoso",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐨Koala_Dormilón",
+      "imagen": "https://cdn.russellxz.click/9666fc5f.jpg",
+      "precio": 62500,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Abrazos_Apachurrables",
+          "nivel": 1
+        },
+        {
+          "nombre": "Sueño_Profundo",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦔Erizo_Tierno",
+      "imagen": "https://cdn.russellxz.click/b3b8e471.jpg",
+      "precio": 74000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Espinas_Dóciles",
+          "nivel": 1
+        },
+        {
+          "nombre": "Paso_Silencioso",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐾Hurón_Juguetón",
+      "imagen": "https://cdn.russellxz.click/b814a59b.jpg",
+      "precio": 93500,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Cuerpo_Ágil",
+          "nivel": 1
+        },
+        {
+          "nombre": "Espíritu_Curioso",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐿️Ardilla_Veloz",
+      "imagen": "https://cdn.russellxz.click/f8f239d0.jpg",
+      "precio": 84000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Cola_Espléndida",
+          "nivel": 1
+        },
+        {
+          "nombre": "Salto_Increíble",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦦Nutria_Alegre",
+      "imagen": "https://cdn.russellxz.click/f567d310.jpg",
+      "precio": 64500,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Natación_Rápida",
+          "nivel": 1
+        },
+        {
+          "nombre": "Diversión_Asegurada",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦄Unicornio_Mágico",
+      "imagen": "https://cdn.russellxz.click/d12748dc.jpg",
+      "precio": 16000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Cuerno_Brillante",
+          "nivel": 1
+        },
+        {
+          "nombre": "Aura_Celestial",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🦙Llama_Divertida",
+      "imagen": "https://cdn.russellxz.click/dcdf869e.jpg",
+      "precio": 74500,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Lana_Suave",
+          "nivel": 1
+        },
+        {
+          "nombre": "Personalidad_Encantadora",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐬Delfín_Juguetón",
+      "imagen": "https://cdn.russellxz.click/80d75edb.jpg",
+      "precio": 75000,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Nado_Agil",
+          "nivel": 1
+        },
+        {
+          "nombre": "Sonido_Encantador",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "nombre": "🐵Mono_Juguetón",
+      "imagen": "https://cdn.russellxz.click/5564aa0d.jpg",
+      "precio": 84800,
+      "nivel": 1,
+      "habilidades": [
+        {
+          "nombre": "Agilidad_Extrema",
+          "nivel": 1
+        },
+        {
+          "nombre": "Manos_Hábiles",
+          "nivel": 1
+        }
+      ]
+    }
+  ],
+  "clanes": [
+    {
+      "id": "CLAN_1766160475556_2191",
+      "nombre": "Stars_LUCIO_IA_rpg",
+      "esSupremo": true,
+      "bannerUrl": "https://cdn.russellxz.click/e1749448.jpeg",
+      "creadoEn": 1766160475556,
+      "nivelClan": 200,
+      "minNivelParaUnirse": 100,
+      "bodegaCreditos": 0,
+      "lider": {
+        "numero": "BOT",
+        "nombre": "LUCIO-IA 1.4.0",
+        "apellido": "",
+        "nivel": 999
+      },
+      "origenChat": "120363323438755676@g.us",
+      "miembros": []
+    }
+  ]
+}

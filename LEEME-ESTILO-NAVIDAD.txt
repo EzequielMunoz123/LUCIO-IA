@@ -1,0 +1,11 @@
+PARCHE DE ESTILO NAVIDEÑO REAL — LUCIO IA 1.5.0
+
+Este ZIP coloca disenos.js directamente en la raíz del proyecto.
+Corrige la ubicación del archivo y aplica el tema navideño al renderizar menús y fichas de descarga: encabezado, secciones, comandos y pie.
+
+Instalación desde la raíz del proyecto:
+  cp disenos.js respaldo-disenos.js
+  unzip -o ~/storage/downloads/LUCIO-IA-1.5.0-PARCHE-ESTILO-NAVIDAD-REAL.zip
+  node --check disenos.js
+
+Luego reiniciar el bot y probar /menu.

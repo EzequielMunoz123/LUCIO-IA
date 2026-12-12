@@ -1,0 +1,28 @@
+LUCIO-IA 1.5.0 — MEJORAS DE RECORTE Y EVENTO NAVIDEÑO
+
+RECORTAR MULTIMEDIA
+- /recortar respondiendo a una foto, video o sticker prepara el archivo y pregunta qué formato usar.
+- /recortar 1: cuadrado 1:1.
+- /recortar 2: vertical 9:16.
+- /recortar 3: libre/original, conserva la proporción.
+- También se puede responder directamente al contenido con /recortar 1, /recortar 2 o /recortar 3.
+- Compatible con imágenes, videos, stickers estáticos, stickers animados y el sticker interno de audioStickerMessage usado por stickers con audio.
+- Los videos conservan la duración y no se fuerza una tasa de FPS. Se normalizan dimensiones de salida para evitar dimensiones impares que puedan hacer fallar H.264.
+- Las selecciones pendientes caducan a los 15 minutos.
+
+RECORTAR MP3
+- Responder a un audio o archivo de audio con /recortar mp3.
+- LUCIO pregunta el tiempo inicial y después el final; se puede contestar directamente con mm:ss, hh:mm:ss o segundos.
+- También acepta /recortar mp3 inicio 00:35 y /recortar mp3 fin 01:20.
+- Para cancelar: /recortar mp3 cancelar o escribir cancelar durante la pregunta.
+- El fragmento se exporta como MP3.
+
+MENÚS Y RPG
+- Se agregan los tres modos de recorte y el flujo MP3 al menú general principal y al menú general de subbots.
+- Se enumeran las diez actividades del evento navideño en los menús RPG principal y subbot, y en los menús generales.
+- Se incorpora el plugin de evento navideño al árbol de plugins de subbots.
+- /allmenu lista los comandos registrados dinámicamente.
+
+ARCHIVOS PROTEGIDOS
+- plugins/Canal.js no fue modificado.
+- plugins/Ssa.js no fue modificado.

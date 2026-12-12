@@ -1,0 +1,24 @@
+MEJORAS COMPLEMENTARIAS LUCIO-IA 1.5.0
+
+RECORTAR
+- Guía automática al ejecutar /recortar sin argumentos.
+- Diez formatos: 1:1, 9:16, original/libre, 16:9, 4:5, 3:4, 4:3, 3:2, 2:3 y 21:9.
+- Ajuste de filtros de video con dimensiones pares para codificación H.264/yuv420p.
+- Conserva duración y no fija FPS.
+- La guía explica cómo responder al contenido y seleccionar el formato.
+
+ANTI PRIVADOS
+- Respuestas de activación/desactivación más explicativas.
+- Comandos estado y reset para consultar estadísticas y limpiar el historial local.
+- Avisos numerados y explicación del bloqueo al superar los cinco avisos.
+- El reset no desbloquea contactos ya bloqueados por WhatsApp.
+
+MENÚS Y PLUGINS
+- /menu general: herramientas generales y multimedia; sin comandos exclusivos del owner ni comandos RPG navideños.
+- /menuowner: Anti privados con ayuda, estado y reset.
+- /menurpg: mantiene el evento navideño en su categoría RPG.
+- /allmenu: comandos agrupados por carpeta/plugin, tanto para el bot principal como para subbots.
+- Menú general de subbots actualizado con los diez formatos.
+
+ARCHIVOS PROTEGIDOS
+- plugins/Canal.js y plugins/Ssa.js no fueron modificados.

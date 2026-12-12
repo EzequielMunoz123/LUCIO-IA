@@ -1,0 +1,11 @@
+PARCHE MUTE POR TIEMPO - LUCIO IA 1.5.0
+
+Archivos incluidos:
+- index.js: corrige el vencimiento del mute en el bot principal; antes de este arreglo se seguia usando la lista antigua en el mismo mensaje que detectaba el vencimiento.
+- subbots.js: al vencer un mute, guarda con writeJson e invalida la cache de 10 segundos para que no se mantenga el bloqueo por datos viejos.
+- plugins/pluginsgrupos/Mute.js y subplugins/grupos/Mute.js: admite duraciones compactas (30s, 5m, 2h, 3d, 1a/1y) y escritas (30 segundos, 5 minutos, 2 horas, 3 dias, 1 ano), antes o despues de la mencion/respuesta.
+
+Instalacion: extraer el contenido de este ZIP sobre la carpeta raiz LUCIO-IA-1.5.0, conservando las rutas.
+
+Pruebas realizadas: node --check correcto en los cuatro archivos JS.
+No incluye ni modifica sesiones, datos, setwelcome.json o node_modules.

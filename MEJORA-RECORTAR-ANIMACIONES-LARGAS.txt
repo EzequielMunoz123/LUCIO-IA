@@ -1,0 +1,10 @@
+LUCIO-IA 1.5.0 - MEJORA DE RECORTAR ANIMACIONES LARGAS
+
+- /recortar procesa stickers animados leyendo todas sus páginas, incluso si Baileys no marca isAnimated.
+- La animación se recorta fotograma por fotograma conservando sus tiempos.
+- Las animaciones de hasta 10 segundos se devuelven como sticker animado WebP.
+- Las animaciones de más de 10 segundos (incluidas las de hasta 60 segundos) se devuelven como video MP4 para evitar los límites habituales de duración/tamaño de stickers de WhatsApp.
+- Los videos mantienen su duración original y se procesan con FFmpeg en modo de tasa de fotogramas variable; no se fuerza un FPS fijo.
+- No se modificaron plugins/Ssa.js ni plugins/Canal.js.
+
+Verificación local: node --check correcto; prueba FFmpeg de conversión GIF animado de 12 segundos a MP4 conservó 12.0 segundos. No se realizó prueba real en WhatsApp/servidor ni prueba con Sharp instalado en este entorno.

@@ -1,0 +1,10 @@
+LUCIO-IA 1.4.0 — Corrección de consulta de versión HTTP 429
+
+Cambios limitados a index.js:
+- Intenta primero la revisión viva de WhatsApp Web.
+- Si sw.js responde 429/error, intenta el manifiesto remoto de Baileys.
+- Guarda una versión viva válida en sessions/wa-web-version.json y la reutiliza si las fuentes están temporalmente limitadas.
+- No usa el valor interno antiguo de la librería como fallback silencioso.
+- No modifica plugins, menús, imágenes, owner.json, package.json ni bases de datos.
+
+La versión remota de Baileys y la caché no garantizan que WhatsApp acepte el handshake; la conexión real debe probarse en el hosting.

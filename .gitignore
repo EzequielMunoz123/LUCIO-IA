@@ -1,0 +1,21 @@
+node_modules/
+sessions/
+tmp/*
+!tmp/.gitkeep
+*.log
+.DS_Store
+activoss.json
+warns.json
+subbots/
+subplugins/tmp/
+addper3-historial.json
+
+# Datos del sistema de ventas y facturación (cada instalación tiene los suyos)
+facturacion.json
+ventas-creados.json
+activos.json
+
+# Secrets and local authentication
+.env
+.env.*
+!.env.example

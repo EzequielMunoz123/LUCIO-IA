@@ -1,0 +1,22 @@
+PARCHE AVISO AUTOMATICO DE FIN DE MUTE - LUCIO IA 1.5.0
+
+Archivos incluidos:
+- plugins/pluginsgrupos/Mute.js
+- subplugins/grupos/Mute.js
+
+Qué agrega:
+- Programa un aviso automático cuando vence un mute temporal.
+- El aviso se envía aunque nadie escriba en el grupo.
+- Antes de avisar, vuelve a leer setwelcome.json y verifica que la fecha de vencimiento siga siendo la misma.
+- Si el mute se amplía, reemplaza el temporizador anterior; si se cambia a permanente, cancela el aviso pendiente.
+- Guarda el vencimiento y elimina los números muteados al finalizar.
+
+Mensaje esperado:
+🔔 Mute finalizado
+@usuario ya no está muteado y puede volver a enviar mensajes.
+
+Instalación: extraer el ZIP sobre la raíz del proyecto LUCIO-IA-1.5.0, conservando las rutas.
+
+Nota: los avisos automáticos programados en memoria se pierden si el proceso se cierra o reinicia antes del vencimiento. La lista persistida sigue teniendo la fecha de expiración y el filtro deja de bloquear al vencer; para conservar también el aviso tras reinicios se necesita restaurar temporizadores al iniciar cada conexión.
+
+Validación realizada: node --check en los dos archivos JavaScript incluidos.

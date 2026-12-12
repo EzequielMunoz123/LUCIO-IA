@@ -1,64 +1,30 @@
-# 🤖 LUCIO-IA 1.5.0
+# LUCIO-IA 1.5.0
 
-<p align="center">
-  <strong>Bot multifunción para WhatsApp</strong><br>
-  Desarrollado por <strong>eze.mz</strong>
-</p>
+Bot de WhatsApp basado en Node.js y Baileys. Esta distribución está preparada para configurar una instalación propia.
 
-LUCIO-IA es un bot de WhatsApp desarrollado en Node.js y organizado mediante plugins. Reúne herramientas de administración, entretenimiento, RPG y procesamiento multimedia en una sola instalación.
-
-> **Estado del repositorio:** documentación inicial. El código fuente y los recursos de la versión 1.5.0 se incorporarán después de revisar y excluir datos privados de terceros, sesiones, bases de datos locales y credenciales.
-
-## ✨ Características
-
-- **Sistema de plugins:** comandos organizados por módulos.
-- **Administración de grupos:** herramientas para gestionar comunidades.
-- **Entretenimiento:** juegos y comandos interactivos.
-- **RPG:** juegos y funciones temáticas.
-- **Multimedia:** creación de stickers y herramientas para imágenes, videos y audio.
-- **Subbots:** soporte para conexiones secundarias, según la configuración.
-- **Menús:** comandos agrupados por categorías.
-
-La disponibilidad de cada función puede depender de las APIs externas, dependencias y configuración del servidor.
-
-## 📋 Requisitos
+## Requisitos
 
 - Node.js 20 o superior.
-- npm.
-- Git.
-- FFmpeg disponible en PATH para las funciones multimedia que lo utilizan.
-- Una cuenta de WhatsApp para vincular la instalación.
+- npm o Yarn.
+- FFmpeg instalado y disponible en `PATH` para las funciones multimedia que lo requieren.
 
-## 🚀 Instalación rápida
+## Instalación
 
-1. Cloná el repositorio: `git clone https://github.com/EzequielMunoz123/LUCIO-IA.git`
-2. Entrá en la carpeta: `cd LUCIO-IA`
-3. Instalá dependencias: `npm install`
-4. Configurá el propietario y los servicios externos siguiendo [INSTALL.md](INSTALL.md).
-5. Iniciá el bot: `npm start`.
+1. Cloná este repositorio o descargá el ZIP.
+2. Copiá `.env.example` a `.env` y completá únicamente credenciales propias y vigentes de los proveedores que vayas a utilizar.
+3. Editá `owner.json` y agregá tu número de WhatsApp en formato internacional, solo dígitos y sin `+`. El archivo se publica vacío para no exponer el número del mantenedor.
+4. Instalá dependencias con `npm install` (o `yarn install`).
+5. Iniciá con `npm start`. Para vincular WhatsApp, seguí las instrucciones que muestra la terminal.
 
-## ⚙️ Configuración
+## Configuración y seguridad
 
-- Configurá el propietario en el archivo local indicado en la guía.
-- Configurá las claves de proveedores externos con tus propias credenciales.
-- No reutilices sesiones, bases de datos ni credenciales de otra instalación.
-- No subas archivos `.env`, sesiones, tokens, claves ni datos privados.
+- No publiques `.env`, sesiones de WhatsApp, bases de datos reales, tokens ni claves privadas.
+- `owner.json` debe contener únicamente los números autorizados por quien administra esa instalación.
+- Algunas funciones dependen de servicios externos configurados en el código o en `.env`; su disponibilidad, límites y claves dependen de cada proveedor.
+- El paquete conserva la integración Baileys especificada en `package.json`; no reemplaces esa dependencia sin probar la compatibilidad.
 
-## 🛠️ Solución de problemas
+## Identidad
 
-- **Dependencias nativas:** verificá la versión de Node.js y las herramientas de compilación.
-- **Multimedia:** comprobá que FFmpeg esté instalado y accesible.
-- **Proveedores externos:** revisá las claves, límites y disponibilidad de cada API.
-- **Conexión de WhatsApp:** mantené privada la sesión y volvé a vincular solo si es necesario.
+Nombre del proyecto: **LUCIO-IA**. Autor/mantenedor del paquete: **eze.mz**.
 
-## 🤝 Contribuciones
-
-Las mejoras, reportes de errores y propuestas son bienvenidos. Describí qué modificaste y qué pruebas realizaste. No incluyas credenciales, números de terceros ni archivos de sesión.
-
-## 👑 Autor
-
-**eze.mz** — creador y mantenedor de LUCIO-IA.
-
-## 📄 Licencia
-
-La licencia se publicará junto con la distribución completa del código. Hasta entonces, no asumas que el código puede redistribuirse o modificarse sin condiciones.
+La imagen de `/parejas` ahora se carga desde `media/parejas-lucio-ia.png`; no depende de la imagen remota anterior.

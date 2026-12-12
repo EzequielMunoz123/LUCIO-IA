@@ -1,0 +1,16 @@
+LUCIO IA 1.5.0 — EDICIÓN NAVIDAD 2026
+
+Cambios incluidos en este paquete:
+- Metadata EXIF navideña en generadores de stickers principales y subplugins.
+- AntiLink Global: permite URLs dentro de comandos registrados con cualquier prefijo configurado.
+- AntiLink Global: borra enlaces enviados directamente, acumula advertencias persistentes por grupo/usuario y expulsa al llegar a 5.
+- Menú de grupos actualizado para reflejar las 5 advertencias y no la expulsión inmediata.
+- Menús seleccionados muestran todos los prefijos configurados, manteniendo un prefijo de ejemplo válido para copiar.
+- Conversión animada del comando .s actualizada de 320px/15fps a 512px y FPS fuente limitado entre 30 y 120, sin el filtro de paleta de dos pasadas.
+- La opción de tema navideño y su desactivación se conservan desde setmenu; no se elimina la personalización existente.
+
+IMPORTANTE:
+- El tema navideño se puede alternar desde .setmenu (opción Tema navideño).
+- La expulsión AntiLink Global se produce en la quinta infracción; administradores, owner y mensajes del propio bot están exentos.
+- El FPS de entrada inferior a 30 se eleva a 30; las fuentes superiores a 120 se limitan a 120. El tiempo real de conversión depende de CPU, duración, códec y memoria del hosting.
+- Revisar el comportamiento final en un grupo de prueba antes de habilitar AntiLink Global en grupos activos.

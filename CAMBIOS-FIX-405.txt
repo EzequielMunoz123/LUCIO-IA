@@ -1,0 +1,12 @@
+LUCIO-IA 1.4.0 — FIX DE NEGOCIACIÓN WHATSAPP 405
+
+Cambios en esta entrega:
+- Consulta la revisión actual de WhatsApp Web mediante fetchLatestWaWebVersion.
+- Envía cabeceras de navegador para la consulta a sw.js.
+- Comprueba isLatest y valida los tres componentes de la versión.
+- Pasa explícitamente version al makeWASocket.
+- Si WhatsApp devuelve 429 o no confirma una versión actual, no inicia un socket con el fallback viejo; registra el error y reintenta según el mecanismo existente.
+
+Se conservan package.json, owner.json, base de datos, plugins, subplugins, imágenes, menús y demás archivos. No se incluyen sesiones de WhatsApp en el ZIP. No borres la carpeta sessions que ya tengas en el servidor.
+
+Validación realizada: sintaxis JavaScript (node --check) y prueba de integridad del ZIP. No es posible garantizar conexión real sin probarlo desde el hosting.
