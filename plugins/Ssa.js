@@ -287,20 +287,24 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     let out = null;
     let ultimoError = null;
     let perfilElegido = null;
-    let mayorTamanoGenerado = 0;
+    let menorTamanoGenerado = Infinity;
+    let perfilMenor = null;
     for (const [fps, q, size] of perfiles) {
       try {
         fs.rmSync(tmpOut, { force: true });
         const graph = squareFilter(512, crop, fps);
         await execFileAsync("ffmpeg", [
-          "-y", "-i", tmpIn, "-t", String(duracion),
+          "-hide_banner", "-loglevel", "error", "-y", "-i", tmpIn, "-t", String(duracion),
           "-filter_complex", graph, "-map", "[out]",
           "-c:v", "libwebp", "-lossless", "0", "-compression_level", "3",
           "-q:v", String(q), "-loop", "0", "-preset", "picture", "-threads", "2",
           "-an", "-filter_complex_threads", "1", tmpOut
         ], { maxBuffer: 1024 * 1024 * 12, timeout: 60000, killSignal: "SIGKILL" });
         const candidate = fs.readFileSync(tmpOut);
-        if (candidate.length > mayorTamanoGenerado) mayorTamanoGenerado = candidate.length;
+        if (candidate.length && candidate.length < menorTamanoGenerado) {
+          menorTamanoGenerado = candidate.length;
+          perfilMenor = { fps, quality: q, size, bytes: candidate.length };
+        }
         if (candidate.length && candidate.length <= maxBytes) {
           out = candidate;
           perfilElegido = { fps, quality: q, size, bytes: candidate.length };
@@ -313,11 +317,12 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     }
     if (perfilElegido) console.log(`[ssa] Perfil elegido ${perfilElegido.fps}fps/${perfilElegido.size}px q${perfilElegido.quality}, ${perfilElegido.bytes}/${maxBytes} bytes`);
     if (!out || !out.length) {
-      if (mayorTamanoGenerado > 0) {
-        throw new Error(`FFmpeg sí generó WebP, pero ninguno entró en el límite: el menor objetivo es ${Math.ceil(maxBytes / 1024)} KB y el archivo más pequeño generado fue ${Math.ceil(mayorTamanoGenerado / 1024)} KB. No se redujo la resolución ni se bajó de 24 FPS.`);
+      if (Number.isFinite(menorTamanoGenerado)) {
+        console.warn(`[ssa] Menor WebP generado: ${Math.ceil(menorTamanoGenerado / 1024)} KB con ${perfilMenor.fps}fps, q${perfilMenor.quality}, ${perfilMenor.size}px.`);
+        throw new Error(`FFmpeg generó WebP, pero no entró en el límite. Objetivo: ${Math.ceil(maxBytes / 1024)} KB; menor archivo real: ${Math.ceil(menorTamanoGenerado / 1024)} KB (${perfilMenor.fps} FPS, calidad ${perfilMenor.quality}, ${perfilMenor.size}px). Se mantuvieron 512px y al menos 24 FPS.`);
       }
       const detalle = ultimoError
-        ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").slice(-1800)
+        ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").trim().slice(-2200)
         : "FFmpeg no produjo un archivo de salida.";
       const codigo = ultimoError?.code ? ` (código ${ultimoError.code})` : "";
       throw new Error(`Falló la codificación WebP con FFmpeg${codigo}: ${detalle}`);
@@ -740,7 +745,8 @@ const handler = async (msg, { conn, text, command, usedPrefix }) => {
     return startSession(conn, msg, stickerBuffer, isAnimated, pref, command);
   } catch (err) {
     console.error("[ssa] Error:", err);
-    await say(conn, msg, "❌ *Hubo un error al crear el sticker con audio.*");
+    const detalle = String(err?.message || err || "Error desconocido").replace(/\\s+/g, " ").trim().slice(0, 700);
+    await say(conn, msg, `❌ *Hubo un error al crear el sticker con audio.*\n\n${detalle}`);
     await react(conn, msg, "❌");
   }
 };
