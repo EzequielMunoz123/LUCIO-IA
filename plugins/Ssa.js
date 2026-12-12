@@ -287,7 +287,8 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
       [30, 30, 512],
       [30, 15, 512],
       [30, 5, 512],
-      [30, 1, 512]
+      [30, 1, 512],
+      [30, 0, 512]
     ];
     let out = null;
     let ultimoError = null;
