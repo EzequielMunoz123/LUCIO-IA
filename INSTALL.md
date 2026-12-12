@@ -16,232 +16,79 @@ Necesitás:
 - 🔋 En Android, mantener Termux activo durante la instalación.
 - 🔐 Tus propios datos de propietario y claves API, si algún plugin las requiere.
 
-**Recomendación:** usá Node.js 22 LTS. El proyecto declara Node.js 20 o superior en `package.json`.
+**Recomendación:** usá Node.js 22 LTS. El proyecto declara Node.js 20.9 o superior en `package.json`.
 
 ## 📱 A. Android — instalación en Termux
 
 ### A1. Preparar Termux
 
-Abrí Termux y ejecutá:
+Usá Termux actualizado desde una fuente oficial y abrilo. Ejecutá:
 
-**1. Actualizar la lista de paquetes**
-
-```bash
-pkg update
-```
-
-**2. Actualizar los paquetes instalados**
+**1. Actualizar Termux**
 
 ```bash
-pkg upgrade -y
+pkg update && pkg upgrade -y
 ```
 
-Si Termux pregunta si querés continuar, confirmá.
-
-**3. Instalar Node.js, Git y FFmpeg**
+**2. Instalar Node.js, Git, FFmpeg y herramientas de compilación**
 
 ```bash
-pkg install -y nodejs-lts git ffmpeg
+pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils cairo pango libpng libjpeg-turbo giflib librsvg
 ```
 
-**4.1. Instalar npm (en versiones recientes de Termux puede venir separado)**
+**3. Comprobar versiones**
 
 ```bash
-pkg install -y npm
+node -v && npm -v && python --version && ffmpeg -version
 ```
 
-**4. Instalar herramientas para módulos nativos**
+LUCIO-IA requiere Node.js 20.9 o superior y Termux ARM64. Si Node muestra una versión inferior, actualizá los paquetes antes de seguir.
 
-```bash
-pkg install -y python make clang pkg-config
-```
+### A2. Descargar LUCIO-IA
 
-**4.2. Instalar bibliotecas de imagen que puede necesitar canvas**
-
-```bash
-pkg install -y pango libcairo libpng libjpeg-turbo giflib librsvg
-```
-
-Si algún paquete no existe en tu repositorio de Termux, no fuerces la instalación: anotá el nombre y revisá el error de canvas en la sección C.
-
-**5. Comprobar Node.js**
-
-```bash
-node -v
-```
-
-Tiene que mostrar v20 o una versión superior.
-
-**6. Comprobar npm**
-
-```bash
-npm -v
-```
-
-**7. Comprobar Git**
-
-```bash
-git --version
-```
-
-**8. Comprobar FFmpeg**
-
-```bash
-ffmpeg -version
-```
-
-**9. Comprobar Python**
-
-```bash
-python --version
-```
-
-**10. Comprobar Make**
-
-```bash
-make --version
-```
-
-Si alguno dice `command not found`, volvé al paso de instalación de esa herramienta. No sigas hasta corregirlo.
-
-### A2. Descargar el repositorio
-
-**11. Volver al directorio principal**
+**4. Ir al directorio principal**
 
 ```bash
 cd ~
 ```
 
-**12. Descargar LUCIO-IA**
+**5. Descargar el repositorio**
 
 ```bash
 git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
 ```
 
-**13. Entrar en la carpeta**
+**6. Entrar en la carpeta**
 
 ```bash
-cd LUCIO-IA
+cd ~/LUCIO-IA
 ```
 
-**14. Confirmar que estás en el proyecto**
+### A3. Instalar y probar todo automáticamente
 
-```bash
-ls package.json
-```
-
-Si no aparece `package.json`, estás en otra carpeta. No ejecutes la instalación hasta ubicarte correctamente.
-
-### A3. Instalar todas las dependencias (método preparado para Android)
-
-**15. Confirmar la versión de Node.js dentro del proyecto**
-
-```bash
-node -v
-```
-
-**16. Ejecutar el instalador específico de Termux**
+**7. Ejecutar el instalador único de Termux**
 
 ```bash
 bash scripts/install-termux.sh
 ```
 
-Este instalador prepara las herramientas del sistema, configura la compilación nativa de Node.js para Android, instala las versiones fijadas en `package-lock.json` y prueba SQLite, los módulos multimedia y FFmpeg. Puede tardar varios minutos. No cierres Termux.
+El instalador prepara node-gyp para Android/Bionic, compila los módulos nativos, usa el respaldo WebAssembly de sharp en Android, instala desde package-lock.json y prueba SQLite, Canvas, Sharp, Baileys, FFmpeg y FFprobe con operaciones reales.
 
-**17. No reemplazarlo por `npm install` a ciegas**
+No ejecutes npm install, npm rebuild ni comandos alternativos en paralelo. Esperá a que termine. Puede tardar varios minutos y consumir memoria.
 
-En Termux, `node-gyp` puede descargar cabeceras oficiales de Node que no están preparadas para Android y detenerse con `Undefined variable android_ndk_path`. El instalador configura `GYP_DEFINES` y, cuando están disponibles, las cabeceras locales de Termux antes de instalar.
+Si falla, el instalador se detiene en el primer error real y muestra la línea. No borres owner.json, sesiones, bases de datos ni archivos del bot.
 
-Si el instalador se detiene, guardá el primer error real y revisá la sección C. No borres `owner.json`, sesiones ni bases de datos.
+### A4. Iniciar el bot
 
-**18. Comprobar que npm reconoce las dependencias**
-
-```bash
-npm ls --depth=0
-```
-
-Si aparecen paquetes como `UNMET DEPENDENCY` o `invalid`, la instalación no quedó completa.
-
-### A4. Preparar la configuración
-
-**19. Revisar que exista el archivo del propietario**
-
-```bash
-ls owner.json
-```
-
-El archivo de esta versión contiene el número autorizado en formato de lista JSON. Conservá el formato original y no compartas públicamente ese archivo.
-
-**20. Revisar los archivos principales**
-
-```bash
-ls index.js package.json config.js
-```
-
-**21. Crear un respaldo privado antes de editar configuración**
-
-```bash
-mkdir -p respaldo-lucio
-```
-
-```bash
-cp owner.json respaldo-lucio/owner.json
-```
-
-Si el bot ya tiene bases de datos, sesión o archivos de configuración propios, respaldalos también. No publiques el respaldo.
-
-**22. Revisar si el proyecto usa un archivo .env**
-
-```bash
-ls -a
-```
-
-Si existe un archivo de ejemplo de variables, usalo como referencia. No inventes nombres de variables: cada plugin puede leer claves distintas. Agregá únicamente las claves que correspondan a los servicios que realmente vas a utilizar.
-
-⚠️ Nunca pegues tokens, claves API ni contraseñas en un repositorio público.
-
-### A5. Primer inicio
-
-**23. Iniciar LUCIO-IA**
+**8. Iniciar LUCIO-IA**
 
 ```bash
 npm start
 ```
 
-Esperá a que la terminal muestre el método de vinculación. Seguí la indicación del propio bot para QR o código.
+Seguí el método de vinculación que muestre el bot. No compartas el QR ni el código. Mantené Termux abierto mientras el bot esté funcionando.
 
-**24. Vincular WhatsApp**
-
-- Escaneá el QR desde WhatsApp en el teléfono principal, o ingresá el código si el programa ofrece ese método.
-- No compartas el QR ni el código.
-- No borres la carpeta de sesión si querés conservar la vinculación.
-- Mantené Termux abierto para que el bot siga ejecutándose.
-
-<details>
-<summary><strong>🔁 Otros modos de inicio declarados en package.json</strong></summary>
-
-**Modo QR**
-
-```bash
-npm run qr
-```
-
-**Modo código**
-
-```bash
-npm run code
-```
-
-**Modo desarrollo (nodemon)**
-
-```bash
-npm run dev
-```
-
-Usá estos modos solo si necesitás seleccionar ese método o trabajar en desarrollo. Para el inicio habitual, usá `npm start`.
-
-</details>
-
+Para una instalación existente, respaldá sesiones y datos, ejecutá git pull y luego bash scripts/install-termux.sh.
 ---
 
 ## 🖥️ B. Linux — Debian, Ubuntu o VPS
@@ -426,27 +273,20 @@ npm -v
 
 Si Node existe pero npm no, repará la instalación de Node.js desde el gestor de paquetes de tu sistema.
 
-### 0. Termux: `Undefined variable android_ndk_path` en better-sqlite3
+### Termux: `Undefined variable android_ndk_path` en better-sqlite3
 
-Este error aparece cuando node-gyp usa cabeceras oficiales descargadas de Node.js que no contienen la configuración adaptada de Termux. No es un problema de las advertencias `deprecated`.
-
-**Solución recomendada:** desde la carpeta raíz del proyecto, ejecutá el instalador completo:
-
-```bash
-bash scripts/install-termux.sh
-```
-
-Si necesitás repetir solamente la instalación luego de haber preparado las herramientas:
+El instalador actual prepara GYP_DEFINES, el archivo global ~/.gyp/include.gypi y las cabeceras locales de Termux cuando están disponibles. Ejecutá solamente:
 
 ```bash
 cd ~/LUCIO-IA
-export GYP_DEFINES="android_ndk_path=''"
-[ -f "$PREFIX/include/node/common.gypi" ] && export npm_config_nodedir="$PREFIX"
-npm ci --foreground-scripts
+bash scripts/install-termux.sh
 ```
 
-El instalador usa las cabeceras locales de Termux cuando existen y define la variable que falta como compatibilidad. Si después aparece otro error de compilación, no repitas la instalación: conservá el primer error nuevo, porque puede corresponder a otra dependencia nativa como canvas o sharp.
+No uses cabeceras Linux oficiales ni instales un Android NDK para resolverlo. Si persiste, copiá el primer bloque que empiece con npm error o gyp ERR!.
 
+### Termux: error al cargar sharp o android-arm64 runtime
+
+Android/Bionic no puede cargar el binario Linux ARM64 de glibc. El proyecto incluye @img/sharp-wasm32 en la misma versión de Sharp para tener un respaldo compatible con Termux. No ejecutes npm install --os=linux ni copies módulos desde Linux.
 ### 3. Baileys falla al descargarse / `EALLOWGIT` / error Git
 
 Baileys está declarado desde GitHub: `github:russellxz/ultra-baileys`. Necesitás Git y acceso a GitHub.
