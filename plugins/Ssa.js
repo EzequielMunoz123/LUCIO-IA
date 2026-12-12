@@ -289,6 +289,7 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     let out = null;
     let ultimoError = null;
     let perfilElegido = null;
+    let mayorTamanoGenerado = 0;
     for (const [fps, q, size] of perfiles) {
       try {
         fs.rmSync(tmpOut, { force: true });
@@ -301,6 +302,7 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
           "-an", "-fps_mode", "passthrough", tmpOut
         ], { maxBuffer: 1024 * 1024 * 20, timeout: 90000, killSignal: "SIGKILL" });
         const candidate = fs.readFileSync(tmpOut);
+        if (candidate.length > mayorTamanoGenerado) mayorTamanoGenerado = candidate.length;
         if (candidate.length && candidate.length <= maxBytes) {
           out = candidate;
           perfilElegido = { fps, quality: q, size, bytes: candidate.length };
@@ -313,7 +315,13 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     }
     if (perfilElegido) console.log(`[ssa] Perfil elegido ${perfilElegido.fps}fps/${perfilElegido.size}px q${perfilElegido.quality}, ${perfilElegido.bytes}/${maxBytes} bytes`);
     if (!out || !out.length) {
-      throw new Error(`FFmpeg no pudo generar el WebP${ultimoError ? `: ${ultimoError.message}` : "."}`);
+      if (mayorTamanoGenerado > 0) {
+        throw new Error(`FFmpeg sí generó WebP, pero ninguno entró en el límite: el menor objetivo es ${Math.ceil(maxBytes / 1024)} KB y el archivo más pequeño generado fue ${Math.ceil(mayorTamanoGenerado / 1024)} KB. No se redujo la resolución ni se bajó de 24 FPS.`);
+      }
+      const detalle = ultimoError
+        ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").slice(0, 700)
+        : "FFmpeg no produjo un archivo de salida.";
+      throw new Error(`Falló la codificación WebP con FFmpeg: ${detalle}`);
     }
     if (out.length > maxBytes) {
       throw new Error("El video no se pudo comprimir al límite de WhatsApp. Prueba con un clip más corto.");
