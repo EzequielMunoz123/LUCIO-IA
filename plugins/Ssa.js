@@ -750,7 +750,7 @@ const handler = async (msg, { conn, text, command, usedPrefix }) => {
     return startSession(conn, msg, stickerBuffer, isAnimated, pref, command);
   } catch (err) {
     console.error("[ssa] Error:", err);
-    const detalle = String(err?.message || err || "Error desconocido").replace(/\\s+/g, " ").trim().slice(0, 700);
+    const detalle = String(err?.message || err || "Error desconocido").replace(/\s+/g, " ").trim().slice(0, 700);
     await say(conn, msg, `❌ *Hubo un error al crear el sticker con audio.*\n\n${detalle}`);
     await react(conn, msg, "❌");
   }
