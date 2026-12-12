@@ -28,9 +28,13 @@ function findVideo(value, depth = 0) {
   if (typeof value === "string") return isUrl(value) && /\.(mp4|m4v|mov|webm)([?#]|$)/i.test(value) ? value : "";
   if (Array.isArray(value)) { for (const v of value) { const found = findVideo(v, depth + 1); if (found) return found; } return ""; }
   if (typeof value !== "object") return "";
-  const preferred = [value.video, value.video_hd, value.video_sd, value.media?.video, value.media?.video_hd, value.media?.video_sd, value.url, value.dl, value.download, value.downloadUrl, value.download_url, value.src, value.media?.url];
-  for (const v of preferred) if (typeof v === "string" && isUrl(v) && /mp4|m4v|mov|webm|video/i.test(v)) return v;
-  for (const [key, v] of Object.entries(value)) { if (/audio|music|thumb|cover|image|avatar|profile/i.test(key)) continue; const found = findVideo(v, depth + 1); if (found) return found; }
+  const preferred = [value.video, value.video_url, value.videoUrl, value.video_hd, value.video_sd, value.media?.video, value.media?.video_url, value.media?.video_hd, value.media?.video_sd, value.url, value.dl, value.download, value.downloadUrl, value.download_url, value.src, value.media?.url];
+  for (const v of preferred) if (typeof v === "string" && isUrl(v)) return v;
+  for (const [key, v] of Object.entries(value)) {
+    if (/audio|music|thumb|cover|image|avatar|profile/i.test(key)) continue;
+    if (/video/i.test(key) && typeof v === "string" && isUrl(v)) return v;
+    const found = findVideo(v, depth + 1); if (found) return found;
+  }
   return "";
 }
 async function tiktok(url) {
@@ -59,7 +63,9 @@ async function youtube(url) {
   throw new Error("La API de YouTube no devolvió un enlace de video.");
 }
 async function download(url, file) {
-  const r = await axios.get(url, { responseType: "stream", timeout: 240000, maxRedirects: 5, headers: { "User-Agent": "Mozilla/5.0", Accept: "*/*" }, validateStatus: () => true });
+  const headers = { "User-Agent": "Mozilla/5.0", Accept: "*/*" };
+  try { if (new URL(url).host === new URL(ORBITX_BASE).host) headers.apikey = ORBITX_KEY; } catch {}
+  const r = await axios.get(url, { responseType: "stream", timeout: 240000, maxRedirects: 5, headers, validateStatus: () => true });
   if (r.status >= 400) throw new Error("Error al obtener el video: HTTP " + r.status);
   if (/text\/html|application\/json/i.test(String(r.headers["content-type"] || ""))) throw new Error("La API devolvió una página en vez del video.");
   await new Promise((resolve, reject) => { const w = fs.createWriteStream(file); r.data.pipe(w); w.on("finish", resolve); w.on("error", reject); r.data.on("error", reject); });
