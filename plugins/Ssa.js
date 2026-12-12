@@ -278,11 +278,16 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     // Una sola detección de bordes por video; no se vuelve a analizar en cada perfil.
     const crop = await detectVideoBorders(tmpIn);
 
-    // Codificación rápida por escalones: se evita recodificar hasta 18 veces.
-    // Se conserva 512x512; 30 FPS primero y 24 FPS solo como último recurso.
+    // Priorizar SIEMPRE 30 FPS: se reduce la calidad antes que la fluidez.
+    // La resolución también se conserva en 512x512; no se baja el FPS.
+    // q:v menor = más compresión y menos calidad. El último perfil es de emergencia.
     const perfiles = [
-      [30, 82, 512], [30, 62, 512], [30, 42, 512],
-      [24, 58, 512], [24, 38, 512]
+      [30, 82, 512],
+      [30, 55, 512],
+      [30, 30, 512],
+      [30, 15, 512],
+      [30, 5, 512],
+      [30, 1, 512]
     ];
     let out = null;
     let ultimoError = null;
@@ -296,10 +301,10 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
         await execFileAsync("ffmpeg", [
           "-hide_banner", "-loglevel", "error", "-y", "-i", tmpIn, "-t", String(duracion),
           "-filter_complex", graph, "-map", "[out]",
-          "-c:v", "libwebp", "-lossless", "0", "-compression_level", "3",
+          "-c:v", "libwebp", "-lossless", "0", "-compression_level", "6",
           "-q:v", String(q), "-loop", "0", "-preset", "picture", "-threads", "2",
           "-an", "-filter_complex_threads", "1", tmpOut
-        ], { maxBuffer: 1024 * 1024 * 12, timeout: 60000, killSignal: "SIGKILL" });
+        ], { maxBuffer: 1024 * 1024 * 12, timeout: 45000, killSignal: "SIGKILL" });
         const candidate = fs.readFileSync(tmpOut);
         if (candidate.length && candidate.length < menorTamanoGenerado) {
           menorTamanoGenerado = candidate.length;
@@ -319,7 +324,7 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     if (!out || !out.length) {
       if (Number.isFinite(menorTamanoGenerado)) {
         console.warn(`[ssa] Menor WebP generado: ${Math.ceil(menorTamanoGenerado / 1024)} KB con ${perfilMenor.fps}fps, q${perfilMenor.quality}, ${perfilMenor.size}px.`);
-        throw new Error(`FFmpeg generó WebP, pero no entró en el límite. Objetivo: ${Math.ceil(maxBytes / 1024)} KB; menor archivo real: ${Math.ceil(menorTamanoGenerado / 1024)} KB (${perfilMenor.fps} FPS, calidad ${perfilMenor.quality}, ${perfilMenor.size}px). Se mantuvieron 512px y al menos 24 FPS.`);
+        throw new Error(`FFmpeg generó WebP, pero no entró en el límite. Objetivo: ${Math.ceil(maxBytes / 1024)} KB; menor archivo real: ${Math.ceil(menorTamanoGenerado / 1024)} KB (${perfilMenor.fps} FPS, calidad ${perfilMenor.quality}, ${perfilMenor.size}px). Se mantuvieron 512px y 30 FPS; solo se redujo la calidad.`);
       }
       const detalle = ultimoError
         ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\s+/g, " ").trim().slice(-2200)
