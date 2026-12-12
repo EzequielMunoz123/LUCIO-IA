@@ -351,7 +351,7 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration =
         "-af", padToDuration
           // Preservar PTS hasta el resampler: rellena desfases iniciales y finales.
           ? `aresample=48000:async=1000:first_pts=0,apad=whole_dur=${maxSeconds},atrim=start=0:duration=${maxSeconds},asetpts=N/SR/TB`
-          : "aresample=48000:async=1000:first_pts=0,asetpts=N/SR/TB",
+          : `aresample=48000:async=1000:first_pts=0,atrim=duration=${maxSeconds},asetpts=N/SR/TB`,
         "-c:a", "libopus", "-b:a", "48k", "-vbr", "on",
         "-compression_level", "10", "-ac", "1", "-ar", "48000",
         "-application", "audio", "-frame_duration", "20", "-map_metadata", "-1",
