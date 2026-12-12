@@ -10,7 +10,7 @@ import { promisify } from "util";
 import { ORBITX_BASE, ORBITX_KEY, NEOXR_BASE, NEOXR_KEY } from "../libs/apiConfig.js";
 import { canal } from "../disenos.js";
 import { videoToWebp, videoSeconds, buildAudioMessage, sendAudioSticker } from "./Ssa.js";
-// Los enlaces usan el mismo conversor 512x512 y perfiles 30/24 FPS que /ss.
+// Los enlaces reutilizan el conversor clásico de /ss y su pista Opus sincronizada.
 
 const exec = promisify(execFile);
 const MAX_SECONDS = 60;
@@ -39,25 +39,30 @@ function findVideo(value, depth = 0) {
   }
   return "";
 }
-function findAudio(value, depth = 0) {
+function findAudio(value, depth = 0, insideAudio = false) {
   if (!value || depth > 8) return "";
-  // Una URL encontrada dentro de una propiedad audio/music es válida aunque
-  // el proveedor use una URL firmada sin extensión visible.
-  if (typeof value === "string") return isUrl(value) ? value : "";
-  if (Array.isArray(value)) { for (const v of value) { const found = findAudio(v, depth + 1); if (found) return found; } return ""; }
+  if (typeof value === "string") return insideAudio && isUrl(value) ? value : "";
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findAudio(item, depth + 1, insideAudio);
+      if (found) return found;
+    }
+    return "";
+  }
   if (typeof value !== "object") return "";
-  for (const key of ["url","download","download_url","src","play","play_url"]) {
-    if (typeof value[key] === "string" && isUrl(value[key])) return value[key];
+
+  // Solo aceptar campos genéricos "url/download/src" cuando ya estamos
+  // dentro de un objeto identificado como audio/música. Así no se toma por
+  // error la URL del propio video como si fuera una pista de audio.
+  if (insideAudio) {
+    for (const key of ["url", "download", "download_url", "src", "play", "play_url"]) {
+      if (typeof value[key] === "string" && isUrl(value[key])) return value[key];
+    }
   }
-  const preferred = [value.audio, value.audio_url, value.audioUrl, value.music, value.music_url, value.sound, value.media?.audio, value.media?.audio_url, value.media?.music];
-  for (const v of preferred) {
-    if (typeof v === "string" && isUrl(v)) return v;
-    if (v && typeof v === "object") { const found = findAudio(v, depth + 1); if (found) return found; }
-  }
-  for (const [key, v] of Object.entries(value)) {
-    if (/video|image|thumb|cover|avatar|profile/i.test(key)) continue;
+
+  for (const [key, child] of Object.entries(value)) {
     if (/audio|music|sound/i.test(key)) {
-      const found = findAudio(v, depth + 1);
+      const found = findAudio(child, depth + 1, true);
       if (found) return found;
     }
   }
@@ -199,11 +204,13 @@ const handler = async (msg,{conn,args=[],command}) => {
       if (!(await hasAudio(input))) throw new Error("No se pudo verificar la pista de audio después de unirla.");
     }
     const media=fs.readFileSync(input);
-    const clipSeconds=Math.min(MAX_SECONDS,seconds);
+    // La duración del stream de video es la referencia única para ambos:
+    // animación WebP y pista Opus, evitando que cada una use un reloj distinto.
+    const clipSeconds=Math.min(MAX_SECONDS,await videoSeconds(media,Math.min(MAX_SECONDS,seconds)));
+    if (!Number.isFinite(clipSeconds) || clipSeconds < 0.15) throw new Error("No pude determinar una duración válida del video.");
     const raw=await videoToWebp(media,clipSeconds,MAX_BYTES-24*1024);
     const sticker=await metadata(raw,msg,provider);
-    const realSeconds=await videoSeconds(media,clipSeconds);
-    const audioMessage=await buildAudioMessage(conn,media,"mp4",clipSeconds,realSeconds,true);
+    const audioMessage=await buildAudioMessage(conn,media,"mp4",clipSeconds,clipSeconds,true);
     await sendAudioSticker(conn,chat,sticker,true,audioMessage,msg);
     await conn.sendMessage(chat,{react:{text:"✅",key:msg.key}}).catch(()=>{});
   } catch(e) {
