@@ -467,17 +467,16 @@ export async function videoSeconds(buffer, fallback = 0) {
   const tmpIn = path.join(tempFolder, randomFileName("mp4"));
   try {
     fs.writeFileSync(tmpIn, buffer);
-    const { stdout } = await execFileAsync("ffprobe", [
-      "-v", "error", "-show_entries", "stream=duration",
-      "-of", "default=noprint_wrappers=1:nokey=1", tmpIn
-    ], { maxBuffer: 1024 * 1024, timeout: 30000 });
-    const sec = Number(String(stdout || "").trim());
+    const args = ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration", "-of", "default=noprint_wrappers=1:nokey=1", tmpIn];
+    let { stdout } = await execFileAsync("ffprobe", args, { maxBuffer: 1024 * 1024, timeout: 30000 });
+    let sec = Number(String(stdout || "").trim().split(/\\s+/)[0]);
+    if (!Number.isFinite(sec) || sec <= 0) {
+      ({ stdout } = await execFileAsync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", tmpIn], { maxBuffer: 1024 * 1024, timeout: 30000 }));
+      sec = Number(String(stdout || "").trim());
+    }
     return Number.isFinite(sec) && sec > 0 ? Math.min(MAX_DURATION, sec) : fallback;
-  } catch {
-    return fallback;
-  } finally {
-    fs.rmSync(tmpIn, { force: true });
-  }
+  } catch { return fallback; }
+  finally { fs.rmSync(tmpIn, { force: true }); }
 }
 
 // Forma en el cable (la de los stickers con sonido de WhatsApp):
