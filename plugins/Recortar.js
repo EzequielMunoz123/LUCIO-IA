@@ -290,24 +290,46 @@ const handler = async (msg, ctx) => {
         const durationMs = Array.isArray(meta.delay) && meta.delay.length
           ? meta.delay.reduce((sum, delay) => sum + Number(delay || 0), 0)
           : 0;
-        let durationSeconds = durationMs / 1000;
+        const durationSeconds = durationMs / 1000;
         const targetWidth = mode.width || 512;
         const targetHeight = mode.height || 512;
-        const croppedGif = path.join(workDir, 'animacion-recortada.gif');
-        const gifPipeline = image.extract(geometry)
-          .resize(targetWidth, targetHeight, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, withoutEnlargement: false })
-          .gif({ loop: 0, ...(Array.isArray(meta.delay) && meta.delay.length ? { delay: meta.delay } : {}) });
-        await gifPipeline.toFile(croppedGif);
-        try { durationSeconds = await probeDuration(croppedGif); } catch {}
 
-        // WhatsApp limita mucho los stickers animados; para animaciones largas (por
-        // ejemplo las de 30–60 s creadas por /ss), entregarlas como MP4 evita que
-        // se pierdan fotogramas o que el WebP sea rechazado por tamaño/duración.
+        // Para stickers animados normales, Sharp conserva las páginas y sus
+        // retardos directamente al escribir WebP. Evitamos el paso intermedio
+        // WebP -> GIF -> WebP con FFmpeg, que era lento y podía perder frames.
         if (durationSeconds > 10) {
+          const croppedGif = path.join(workDir, 'animacion-recortada.gif');
+          await image.extract(geometry)
+            .resize(targetWidth, targetHeight, {
+              fit: 'contain',
+              background: { r: 0, g: 0, b: 0, alpha: 0 },
+              withoutEnlargement: false
+            })
+            .gif({
+              loop: 0,
+              ...(Array.isArray(meta.delay) && meta.delay.length ? { delay: meta.delay } : {})
+            })
+            .toFile(croppedGif);
+
+          // WhatsApp no admite stickers animados tan largos; MP4 mantiene
+          // toda la animación en lugar de cortar o descartar fotogramas.
           await sendVideo(croppedGif, `✂️ Animación larga recortada: ${mode.name}. Duración aproximada: ${Math.round(durationSeconds)} s. Se envía como video para conservar toda la animación.`);
         } else {
           const croppedWebp = path.join(workDir, 'recortado.webp');
-          await execFileAsync('ffmpeg', ['-y','-i',croppedGif,'-fps_mode','vfr','-loop','0','-c:v','libwebp_anim','-quality','75','-compression_level','4',croppedWebp], { timeout: 180000, maxBuffer: 1024*1024*20 });
+          await image.extract(geometry)
+            .resize(targetWidth, targetHeight, {
+              fit: 'contain',
+              background: { r: 0, g: 0, b: 0, alpha: 0 },
+              withoutEnlargement: false
+            })
+            .webp({
+              quality: 75,
+              effort: 2,
+              loop: 0,
+              ...(Array.isArray(meta.delay) && meta.delay.length ? { delay: meta.delay } : {})
+            })
+            .toFile(croppedWebp);
+
           const result = fs.readFileSync(croppedWebp);
           if (!result.length) throw new Error('No se pudo generar el sticker animado recortado.');
           await conn.sendMessage(chat, { sticker: result }, { quoted: msg });
