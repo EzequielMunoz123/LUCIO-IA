@@ -14,7 +14,7 @@ Estas herramientas se instalan en Android/Termux o en el servidor. No todas se i
 
 | Herramienta | Versión / requisito | ¿Para qué se utiliza? |
 |---|---|---|
-| 🟢 Node.js | >= 20.0.0; recomendado 22 LTS | Ejecuta el código del bot. |
+| 🟢 Node.js | >= 20.9.0; recomendado 22 LTS | Ejecuta el código del bot. |
 | 📦 npm | Paquete separado en algunas versiones recientes de Termux | Instala las bibliotecas del proyecto. |
 | 🧶 Yarn Classic | 1.22.22, opcional | Gestor alternativo declarado por el proyecto. |
 | 🌐 Git | Versión disponible | Clona el repositorio y descarga Baileys desde GitHub. |
@@ -25,30 +25,16 @@ Estas herramientas se instalan en Android/Termux o en el servidor. No todas se i
 
 ### 📲 Paquetes para Termux
 
+Después de clonar el repositorio, el instalador prepara automáticamente las herramientas y bibliotecas del sistema:
+
 ```bash
-pkg update
+pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils cairo pango libpng libjpeg-turbo giflib librsvg
 ```
 
-```bash
-pkg upgrade -y
-```
+Desde la carpeta LUCIO-IA ejecutá:
 
 ```bash
-pkg install -y nodejs-lts git ffmpeg
-```
-
-```bash
-pkg install -y npm
-```
-
-```bash
-pkg install -y python make clang pkg-config
-```
-
-Bibliotecas opcionales para compilar canvas en Termux:
-
-```bash
-pkg install -y pango libcairo libpng libjpeg-turbo giflib librsvg
+bash scripts/install-termux.sh
 ```
 
 ### 🐧 Paquetes para Debian / Ubuntu / VPS
@@ -98,6 +84,7 @@ Node.js 20 o superior se instala por separado. Se recomienda Node.js 22 LTS.
 | `fluent-ffmpeg` | `^2.1.3` | Integración de Node.js con FFmpeg. |
 | `node-webpmux` | `^3.2.1` | Lectura y manipulación de WebP. |
 | `sharp` | `^0.35.1` | Procesamiento y conversión de imágenes. |
+| `@img/sharp-wasm32` | `0.35.6` | Respaldo WebAssembly de Sharp para Android/Termux. |
 | `acrcloud` | `^1.4.0` | Integración con reconocimiento de audio ACRCloud. |
 | `google-tts-api` | `^2.0.2` | Texto a voz. |
 
@@ -177,7 +164,7 @@ Si el hosting bloquea dependencias Git, la instalación puede fallar aunque npm 
 
 ### better-sqlite3
 
-Es un módulo nativo. En Termux no siempre hay binarios precompilados para Android ARM64. El instalador `scripts/install-termux.sh` define `GYP_DEFINES="android_ndk_path=''"` y prioriza las cabeceras locales de Termux cuando están instaladas. Si falla después de corregir ese punto, guardá el primer error nuevo: puede ser un problema diferente del compilador o de SQLite.
+Es un módulo nativo. En Termux no siempre hay binarios precompilados para Android ARM64. El instalador prepara `GYP_DEFINES`, `~/.gyp/include.gypi` y las cabeceras de Node incluidas en Termux para evitar el error `android_ndk_path`. Si falla después de corregir ese punto, guardá el primer error nuevo: puede ser un problema diferente del compilador o de SQLite.
 
 ### canvas
 
@@ -189,7 +176,7 @@ Puede necesitar bibliotecas del sistema como Cairo, Pango, JPEG, GIF y librsvg. 
 
 ### sharp
 
-Procesa imágenes. Su instalación depende de que existan binarios compatibles con la arquitectura y el sistema operativo.
+Procesa imágenes. Android/Bionic no puede cargar el binario Linux ARM64 (glibc). El proyecto incluye `@img/sharp-wasm32` 0.35.6 como respaldo WebAssembly compatible con Termux; puede ser más lento que el módulo nativo.
 
 ## ⌨️ 6. Comandos disponibles en package.json
 
