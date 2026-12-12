@@ -79,7 +79,7 @@ npm start
 2. Instalá Node.js, Git, FFmpeg, Python, Make y Clang.
 3. Cloná este repositorio.
 4. Entrá en la carpeta LUCIO-IA.
-5. Instalá las dependencias con npm.
+5. Ejecutá `bash scripts/install-termux.sh`.
 6. Configurá propietario y servicios externos.
 7. Iniciá el bot.
 
@@ -94,7 +94,7 @@ Los comandos completos están en [Instalación paso a paso](./INSTALL.md).
 2. Instalá Git, FFmpeg y herramientas de compilación.
 3. Instalá Node.js 20 o superior (se recomienda Node.js 22 LTS).
 4. Cloná el repositorio.
-5. Instalá las dependencias.
+5. Ejecutá `bash scripts/install-linux.sh`.
 6. Configurá e iniciá el bot.
 
 Ver [Instalación paso a paso](./INSTALL.md).
@@ -124,7 +124,8 @@ Estos son comandos para instalar y administrar el proyecto desde la terminal; no
 
 | Comando | ¿Qué hace? |
 |---|---|
-| `npm ci` | Instala los paquetes necesarios. |
+| `bash scripts/install-termux.sh` | Prepara e instala LUCIO-IA en Termux. |
+| `bash scripts/install-linux.sh` | Prepara e instala LUCIO-IA en Debian/Ubuntu. |
 | `npm start` | Inicia el bot. |
 | `npm run qr` | Inicia el modo QR declarado por el proyecto. |
 | `npm run code` | Inicia el modo de código de vinculación. |
