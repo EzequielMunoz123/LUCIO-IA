@@ -276,18 +276,21 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     const fpsFuente = await detectarFpsFuente(tmpIn);
     const crop = await detectVideoBorders(tmpIn);
 
-    // Intenta primero calidad alta y luego reduce FPS, tamaño y calidad.
-    // Cada perfil es independiente: un fallo puntual de FFmpeg no cancela /ss.
-    const perfiles60 = duracion <= 10 && fpsFuente >= 50
-      ? [[60, 65, 512], [60, 55, 448], [60, 45, 384]] : [];
+    // Priorizar movimiento fluido: agotar perfiles de 30 FPS antes de pasar a 24.
+    // Primero bajar calidad; después resolución. Nunca caer automáticamente a 20/15/10 FPS.
     const perfiles = [
-      ...perfiles60,
-      [30, 70, 512], [30, 60, 448], [30, 50, 384], [30, 40, 320],
-      [24, 38, 320], [20, 34, 288], [15, 28, 256]
+      [30, 78, 512], [30, 72, 512], [30, 66, 512], [30, 60, 512], [30, 54, 512], [30, 48, 512],
+      [30, 66, 448], [30, 58, 448], [30, 50, 448], [30, 44, 448],
+      [30, 58, 384], [30, 50, 384], [30, 44, 384], [30, 38, 384],
+      [30, 50, 320], [30, 44, 320],
+      [24, 62, 512], [24, 56, 512], [24, 50, 512], [24, 44, 512],
+      [24, 54, 448], [24, 48, 448], [24, 42, 448],
+      [24, 46, 384], [24, 40, 384], [24, 36, 320]
     ];
 
     let out = null;
     let ultimoError = null;
+    let perfilElegido = null;
     for (const [fps, q, size] of perfiles) {
       try {
         fs.rmSync(tmpOut, { force: true });
@@ -302,14 +305,15 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
         const candidate = fs.readFileSync(tmpOut);
         if (candidate.length && candidate.length <= maxBytes) {
           out = candidate;
+          perfilElegido = { fps, quality: q, size, bytes: candidate.length };
           break;
         }
-        if (candidate.length) out = candidate;
       } catch (e) {
         ultimoError = e;
         console.warn(`[ssa] Perfil ${fps}fps/${size}px falló:`, e.message);
       }
     }
+    if (perfilElegido) console.log(`[ssa] Perfil elegido ${perfilElegido.fps}fps/${perfilElegido.size}px q${perfilElegido.quality}, ${perfilElegido.bytes}/${maxBytes} bytes`);
     if (!out || !out.length) {
       throw new Error(`FFmpeg no pudo generar el WebP${ultimoError ? `: ${ultimoError.message}` : "."}`);
     }
