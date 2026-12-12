@@ -273,70 +273,49 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
   const tmpOut = path.join(tempFolder, randomFileName("webp"));
   try {
     fs.writeFileSync(tmpIn, media);
-    // Mantener precisión subsegundo: redondear aquí podía cortar el final del audio.
     const duracion = Math.max(0.1, Math.min(MAX_DURATION, Number(seconds) || MAX_DURATION));
-    // Una sola detección de bordes por video; no se vuelve a analizar en cada perfil.
-    const crop = await detectVideoBorders(tmpIn);
 
-    // Priorizar SIEMPRE 30 FPS: se reduce la calidad antes que la fluidez.
-    // La resolución también se conserva en 512x512; no se baja el FPS.
-    // q:v menor = más compresión y menos calidad. El último perfil es de emergencia.
-    const perfiles = [
-      [30, 82, 512],
-      [30, 55, 512],
-      [30, 30, 512],
-      [30, 15, 512],
-      [30, 5, 512],
-      [30, 1, 512],
-      [30, 0, 512]
-    ];
-    let out = null;
+    // Método clásico que ya utilizaba LUCIO: filtro de video simple (-vf),
+    // sin el filter_complex de fondo/overlay que se incorporó después.
+    // Se conserva 512x512 y 30 FPS; se comprime calidad de forma progresiva.
+    const perfiles = [82, 70, 58, 46, 34, 22, 12, 5, 0];
     let ultimoError = null;
-    let perfilElegido = null;
-    let menorTamanoGenerado = Infinity;
-    let perfilMenor = null;
-    for (const [fps, q, size] of perfiles) {
+    let menorTamano = Infinity;
+    let elegido = null;
+
+    for (const quality of perfiles) {
       try {
         fs.rmSync(tmpOut, { force: true });
-        const graph = squareFilter(512, crop, fps);
         await execFileAsync("ffmpeg", [
-          "-hide_banner", "-loglevel", "error", "-y", "-i", tmpIn, "-t", String(duracion),
-          "-filter_complex", graph, "-map", "[out]",
+          "-hide_banner", "-loglevel", "error", "-y", "-i", tmpIn,
+          "-t", String(duracion),
+          "-vf", "fps=30,scale=512:512:force_original_aspect_ratio=increase,crop=512:512,setsar=1",
           "-c:v", "libwebp", "-lossless", "0", "-compression_level", "6",
-          "-q:v", String(q), "-loop", "0", "-preset", "picture", "-threads", "2",
-          "-an", "-filter_complex_threads", "1", tmpOut
-        ], { maxBuffer: 1024 * 1024 * 12, timeout: 45000, killSignal: "SIGKILL" });
+          "-q:v", String(quality), "-loop", "0", "-preset", "picture",
+          "-an", "-fps_mode", "passthrough", tmpOut
+        ], { maxBuffer: 1024 * 1024 * 20, timeout: 120000, killSignal: "SIGKILL" });
+
         const candidate = fs.readFileSync(tmpOut);
-        if (candidate.length && candidate.length < menorTamanoGenerado) {
-          menorTamanoGenerado = candidate.length;
-          perfilMenor = { fps, quality: q, size, bytes: candidate.length };
-        }
+        if (candidate.length && candidate.length < menorTamano) menorTamano = candidate.length;
         if (candidate.length && candidate.length <= maxBytes) {
-          out = candidate;
-          perfilElegido = { fps, quality: q, size, bytes: candidate.length };
+          elegido = candidate;
+          console.log(`[ssa] WebP clásico: 30fps, 512px, q${quality}, ${candidate.length}/${maxBytes} bytes`);
           break;
         }
       } catch (e) {
         ultimoError = e;
-        console.warn(`[ssa] Perfil ${fps}fps/${size}px falló:`, e.message);
+        console.warn(`[ssa] Falló conversión clásica q${quality}:`, e.message);
       }
     }
-    if (perfilElegido) console.log(`[ssa] Perfil elegido ${perfilElegido.fps}fps/${perfilElegido.size}px q${perfilElegido.quality}, ${perfilElegido.bytes}/${maxBytes} bytes`);
-    if (!out || !out.length) {
-      if (Number.isFinite(menorTamanoGenerado)) {
-        console.warn(`[ssa] Menor WebP generado: ${Math.ceil(menorTamanoGenerado / 1024)} KB con ${perfilMenor.fps}fps, q${perfilMenor.quality}, ${perfilMenor.size}px.`);
-        throw new Error(`FFmpeg generó WebP, pero no entró en el límite. Objetivo: ${Math.ceil(maxBytes / 1024)} KB; menor archivo real: ${Math.ceil(menorTamanoGenerado / 1024)} KB (${perfilMenor.fps} FPS, calidad ${perfilMenor.quality}, ${perfilMenor.size}px). Se mantuvieron 512px y 30 FPS; solo se redujo la calidad.`);
-      }
-      const detalle = ultimoError
-        ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\s+/g, " ").trim().slice(-2200)
-        : "FFmpeg no produjo un archivo de salida.";
-      const codigo = ultimoError?.code ? ` (código ${ultimoError.code})` : "";
-      throw new Error(`Falló la codificación WebP con FFmpeg${codigo}: ${detalle}`);
+
+    if (elegido) return elegido;
+    if (Number.isFinite(menorTamano)) {
+      throw new Error(`El WebP se generó, pero supera el límite de WhatsApp incluso con compresión máxima. Menor tamaño: ${Math.ceil(menorTamano / 1024)} KB; objetivo: ${Math.ceil(maxBytes / 1024)} KB. Se conservaron 30 FPS y 512px.`);
     }
-    if (out.length > maxBytes) {
-      throw new Error("El video no se pudo comprimir al límite de WhatsApp. Prueba con un clip más corto.");
-    }
-    return out;
+    const detalle = ultimoError
+      ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").trim().slice(-1800)
+      : "FFmpeg no produjo un archivo.";
+    throw new Error(`Falló la conversión WebP clásica: ${detalle}`);
   } finally {
     fs.rmSync(tmpIn, { force: true });
     fs.rmSync(tmpOut, { force: true });
@@ -363,38 +342,52 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration =
   const tmpOut = path.join(tempFolder, randomFileName("ogg"));
   try {
     fs.writeFileSync(tmpIn, buffer);
+
+    // Comprobar primero que exista una pista real; no confundir un fallo de FFmpeg
+    // con un video sin audio.
+    const probe = await execFileAsync("ffprobe", [
+      "-v", "error", "-select_streams", "a:0",
+      "-show_entries", "stream=index", "-of", "csv=p=0", tmpIn
+    ], { maxBuffer: 1024 * 1024, timeout: 30000 }).catch(() => ({ stdout: "" }));
+    if (!String(probe.stdout || "").trim()) throw new Error("NO_AUDIO");
+
+    const duration = Math.max(0.1, Math.min(MAX_DURATION, Number(maxSeconds) || MAX_DURATION));
+    const audioFilter = padToDuration
+      ? `aresample=48000:async=1:first_pts=0,apad=whole_dur=${duration},atrim=start=0:duration=${duration},asetpts=N/SR/TB`
+      : `aresample=48000:async=1:first_pts=0,atrim=duration=${duration},asetpts=N/SR/TB`;
+
     let stderr = "";
     try {
       ({ stderr } = await execFileAsync("ffmpeg", [
-        "-y", "-i", tmpIn,
-        "-vn", "-map", "0:a:0",
-        "-af", padToDuration
-          // Preservar PTS hasta el resampler: rellena desfases iniciales y finales.
-          ? `aresample=48000:async=1000:first_pts=0,apad=whole_dur=${maxSeconds},atrim=start=0:duration=${maxSeconds},asetpts=N/SR/TB`
-          : `aresample=48000:async=1000:first_pts=0,atrim=duration=${maxSeconds},asetpts=N/SR/TB`,
+        "-hide_banner", "-loglevel", "warning", "-y", "-i", tmpIn,
+        "-t", String(duration), "-vn", "-map", "0:a:0",
+        "-af", audioFilter,
         "-c:a", "libopus", "-b:a", "48k", "-vbr", "on",
         "-compression_level", "10", "-ac", "1", "-ar", "48000",
-        "-application", "audio", "-frame_duration", "20", "-map_metadata", "-1",
+        "-application", "audio", "-frame_duration", "20",
+        "-avoid_negative_ts", "make_zero", "-map_metadata", "-1",
         "-f", "ogg", tmpOut
-      ], { maxBuffer: 1024 * 1024 * 20 }));
-    } catch {
-      throw new Error("NO_AUDIO");
+      ], { maxBuffer: 1024 * 1024 * 20, timeout: 120000, killSignal: "SIGKILL" }));
+    } catch (e) {
+      const detail = String(e?.stderr || e?.message || e).replace(/\\s+/g, " ").trim().slice(-1200);
+      throw new Error("Falló la conversión del audio a Opus: " + detail);
     }
+
     const ogg = fs.readFileSync(tmpOut);
-    if (!ogg || ogg.length < 200) throw new Error("NO_AUDIO");
-    // Verifica el contenedor resultante: no basta con que FFmpeg haya terminado
-    // sin error, porque un stream con timestamps desplazados puede quedar corto.
+    if (!ogg || ogg.length < 200) throw new Error("La conversión Opus produjo un archivo vacío o incompleto.");
+
     let encodedSeconds = parseFfmpegDuration(stderr);
     try {
-      const probe = await execFileAsync("ffprobe", [
+      const measured = await execFileAsync("ffprobe", [
         "-v", "error", "-show_entries", "format=duration",
         "-of", "default=noprint_wrappers=1:nokey=1", tmpOut
       ], { maxBuffer: 1024 * 1024, timeout: 30000 });
-      const measured = Number(String(probe.stdout || "").trim());
-      if (Number.isFinite(measured) && measured > 0) encodedSeconds = measured;
+      const value = Number(String(measured.stdout || "").trim());
+      if (Number.isFinite(value) && value > 0) encodedSeconds = value;
     } catch {}
-    if (padToDuration && (!encodedSeconds || Math.abs(encodedSeconds - maxSeconds) > 0.20)) {
-      throw new Error(`El audio convertido no quedó sincronizado (${encodedSeconds ? encodedSeconds.toFixed(2) : "duración desconocida"}s de ${Number(maxSeconds).toFixed(2)}s).`);
+
+    if (padToDuration && (!encodedSeconds || Math.abs(encodedSeconds - duration) > 0.35)) {
+      throw new Error(`El audio convertido quedó desincronizado: ${encodedSeconds ? encodedSeconds.toFixed(2) : "duración desconocida"}s de ${duration.toFixed(2)}s.`);
     }
     return { ogg, realSeconds: encodedSeconds };
   } finally {
@@ -402,7 +395,6 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration =
     fs.rmSync(tmpOut, { force: true });
   }
 }
-
 // El audio del sticker NO es nota de voz: va como audio normal (ptt: false),
 // igual que los stickers con sonido que manda WhatsApp.
 // maxSeconds = lo que dura el sticker (video animado), así el audio se ajusta a él.
