@@ -55,7 +55,7 @@ cd LUCIO-IA
 ### 3️⃣ Instalar los paquetes
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 4️⃣ Iniciar LUCIO-IA
@@ -83,7 +83,7 @@ npm start
 6. Configurá propietario y servicios externos.
 7. Iniciá el bot.
 
-Los comandos completos están en [Instalación para Termux](./INSTALL.md#4-preparar-termux-android).
+Los comandos completos están en [Instalación paso a paso](./INSTALL.md).
 
 </details>
 
@@ -97,7 +97,7 @@ Los comandos completos están en [Instalación para Termux](./INSTALL.md#4-prepa
 5. Instalá las dependencias.
 6. Configurá e iniciá el bot.
 
-Ver [Instalación para Linux y VPS](./INSTALL.md#3-preparar-linux-ubuntu-o-vps).
+Ver [Instalación paso a paso](./INSTALL.md).
 
 </details>
 
