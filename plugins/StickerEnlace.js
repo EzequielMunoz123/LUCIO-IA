@@ -100,14 +100,49 @@ async function download(url, file) {
   if (!fs.existsSync(file) || fs.statSync(file).size < 1024) throw new Error("El video descargado está vacío.");
 }
 async function duration(file) {
-  let { stdout } = await exec("ffprobe", ["-v","error","-select_streams","v:0","-show_entries","stream=duration","-of","default=noprint_wrappers=1:nokey=1",file], { timeout: 30000 });
-  let n = Number(String(stdout || "").trim().split(/\s+/)[0]);
-  if (!Number.isFinite(n) || n <= 0) {
-    ({ stdout } = await exec("ffprobe", ["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",file], { timeout: 30000 }));
-    n = Number(String(stdout || "").trim());
+  // Algunos MP4 no informan stream.duration (N/A), aunque otros metadatos permitan calcularlo.
+  let probeError = "";
+  try {
+    const { stdout } = await exec("ffprobe", [
+      "-v", "error", "-show_entries",
+      "format=duration:stream=codec_type,duration,duration_ts,time_base,nb_frames,avg_frame_rate,r_frame_rate",
+      "-of", "json", file
+    ], { timeout: 45000, maxBuffer: 2 * 1024 * 1024 });
+    const data = JSON.parse(String(stdout || "{}"));
+    const fmt = Number(data?.format?.duration);
+    if (Number.isFinite(fmt) && fmt > 0) return fmt;
+    const video = (data?.streams || []).find(x => x.codec_type === "video") || (data?.streams || [])[0];
+    const streamDuration = Number(video?.duration);
+    if (Number.isFinite(streamDuration) && streamDuration > 0) return streamDuration;
+    const ticks = Number(video?.duration_ts);
+    const tb = String(video?.time_base || "").match(/^(\d+)\/(\d+)$/);
+    if (Number.isFinite(ticks) && ticks > 0 && tb && Number(tb[2]) > 0) {
+      const calculated = ticks * Number(tb[1]) / Number(tb[2]);
+      if (Number.isFinite(calculated) && calculated > 0) return calculated;
+    }
+    const frames = Number(video?.nb_frames);
+    const rate = String(video?.avg_frame_rate || video?.r_frame_rate || "").match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    if (Number.isFinite(frames) && frames > 0 && rate && Number(rate[2]) > 0) {
+      const calculated = frames / (Number(rate[1]) / Number(rate[2]));
+      if (Number.isFinite(calculated) && calculated > 0) return calculated;
+    }
+  } catch (e) { probeError = String(e?.stderr || e?.message || e).trim(); }
+
+  // Último recurso: FFmpeg también informa la duración al inspeccionar/decodificar el archivo.
+  let ffmpegLog = "";
+  try {
+    const result = await exec("ffmpeg", ["-hide_banner", "-i", file, "-f", "null", "-"], {
+      timeout: 90000, maxBuffer: 4 * 1024 * 1024
+    });
+    ffmpegLog = String(result?.stderr || "");
+  } catch (e) { ffmpegLog = String(e?.stderr || e?.message || ""); }
+  const match = ffmpegLog.match(/Duration:\s*(\d{2,}:\d{2}:\d{2}(?:\.\d+)?)/);
+  if (match) {
+    const seconds = match[1].split(":").map(Number).reduce((acc, part) => acc * 60 + part, 0);
+    if (Number.isFinite(seconds) && seconds > 0) return seconds;
   }
-  if (!Number.isFinite(n) || n <= 0) throw new Error("No pude leer la duración del video.");
-  return n;
+  probeError = [probeError, ffmpegLog.trim()].filter(Boolean).join(" | ");
+  throw new Error("No pude leer la duración del video con ffprobe/ffmpeg. Verificá que el archivo descargado sea un video válido." + (probeError ? " Detalle: " + probeError.slice(0, 180) : ""));
 }
 async function hasAudio(file) {
   const { stdout } = await exec("ffprobe", ["-v","error","-select_streams","a:0","-show_entries","stream=index","-of","csv=p=0",file], { timeout: 30000 });
