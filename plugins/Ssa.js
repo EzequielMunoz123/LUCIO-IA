@@ -322,7 +322,7 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
         throw new Error(`FFmpeg generó WebP, pero no entró en el límite. Objetivo: ${Math.ceil(maxBytes / 1024)} KB; menor archivo real: ${Math.ceil(menorTamanoGenerado / 1024)} KB (${perfilMenor.fps} FPS, calidad ${perfilMenor.quality}, ${perfilMenor.size}px). Se mantuvieron 512px y al menos 24 FPS.`);
       }
       const detalle = ultimoError
-        ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").trim().slice(-2200)
+        ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\s+/g, " ").trim().slice(-2200)
         : "FFmpeg no produjo un archivo de salida.";
       const codigo = ultimoError?.code ? ` (código ${ultimoError.code})` : "";
       throw new Error(`Falló la codificación WebP con FFmpeg${codigo}: ${detalle}`);
