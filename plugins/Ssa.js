@@ -297,7 +297,7 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
           "-filter_complex", graph, "-map", "[out]",
           "-c:v", "libwebp", "-lossless", "0", "-compression_level", "3",
           "-q:v", String(q), "-loop", "0", "-preset", "picture", "-threads", "2",
-          "-an", "-fps_mode", "passthrough", tmpOut
+          "-an", "-filter_complex_threads", "1", tmpOut
         ], { maxBuffer: 1024 * 1024 * 12, timeout: 60000, killSignal: "SIGKILL" });
         const candidate = fs.readFileSync(tmpOut);
         if (candidate.length > mayorTamanoGenerado) mayorTamanoGenerado = candidate.length;
@@ -317,9 +317,10 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
         throw new Error(`FFmpeg sí generó WebP, pero ninguno entró en el límite: el menor objetivo es ${Math.ceil(maxBytes / 1024)} KB y el archivo más pequeño generado fue ${Math.ceil(mayorTamanoGenerado / 1024)} KB. No se redujo la resolución ni se bajó de 24 FPS.`);
       }
       const detalle = ultimoError
-        ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").slice(0, 700)
+        ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").slice(-1800)
         : "FFmpeg no produjo un archivo de salida.";
-      throw new Error(`Falló la codificación WebP con FFmpeg: ${detalle}`);
+      const codigo = ultimoError?.code ? ` (código ${ultimoError.code})` : "";
+      throw new Error(`Falló la codificación WebP con FFmpeg${codigo}: ${detalle}`);
     }
     if (out.length > maxBytes) {
       throw new Error("El video no se pudo comprimir al límite de WhatsApp. Prueba con un clip más corto.");
