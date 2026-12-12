@@ -1,128 +1,126 @@
 # Instalación completa — LUCIO-IA 1.5.0
 
-Seguí los pasos en orden. Ejecutá cada comando desde la terminal.
+Esta guía corresponde al paquete de este repositorio. Seguí los pasos en orden.
 
-## 1. Requisitos y para qué sirve cada herramienta
+## 1. Requisitos
 
-| Herramienta | Uso |
-|---|---|
-| Node.js 22 LTS | Ejecuta el bot y los módulos JavaScript. |
-| npm | Instala las dependencias de package.json. |
-| Git | Descarga y actualiza el repositorio. |
-| FFmpeg | Procesa audio, video, stickers y multimedia. |
-| Python 3 | Puede ser necesario para compilar módulos nativos. |
-| make y compilador C/C++ | Herramientas de compilación de dependencias nativas. |
-
-Comprobá:
-    node -v
-    npm -v
-    git --version
-    ffmpeg -version
-    python3 --version
-
-Usá Node.js 22 LTS para evitar incompatibilidades entre módulos nativos y la versión de Node.
-
-## 2. Descargar el proyecto
-
-    git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
-    cd LUCIO-IA
-
-Si descargaste el ZIP manualmente, extraelo y entrá a la carpeta que contiene package.json.
-
-## 3. Instalar herramientas del sistema
-
-### Debian / Ubuntu / VPS
-
-    sudo apt update
-    sudo apt install -y git ffmpeg python3 make g++ build-essential
-
-Instalá Node.js 22 LTS y npm desde una fuente oficial. Verificá con node -v y npm -v.
-
-### Termux / Android
-
-    pkg update && pkg upgrade -y
-    pkg install -y nodejs-lts git ffmpeg python make clang
+| Herramienta | Versión | Uso |
+|---|---|---|
+| Node.js | >= 20.0.0; recomendado 22 LTS | Ejecuta LUCIO-IA. |
+| npm | Incluido con Node.js | Instala paquetes y lee package-lock.json. |
+| Yarn Classic | 1.22.22 declarado en package.json | Gestor de paquetes alternativo. |
+| Git | Versión disponible | Clona el proyecto y descarga Baileys desde GitHub. |
+| FFmpeg | Versión disponible | Procesamiento de audio, video y stickers. |
+| Python 3 | Versión disponible | Compilación de módulos nativos cuando sea necesaria. |
+| make y compilador C/C++ | Versión disponible | Compilación de better-sqlite3, canvas u otros módulos nativos. |
 
 Verificá:
     node -v
     npm -v
     git --version
     ffmpeg -version
+    python3 --version
+
+## 2. Descargar el proyecto
+
+    git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
+    cd LUCIO-IA
+
+Si usás el ZIP, extraelo y entrá en la carpeta donde está package.json.
+
+## 3. Preparar Linux / Ubuntu / VPS
+
+    sudo apt update
+    sudo apt install -y git ffmpeg python3 make g++ build-essential
+
+Canvas puede requerir además bibliotecas de desarrollo del sistema (Cairo, Pango, JPEG, GIF y librsvg). Instalalas si la compilación de canvas informa que faltan. Sharp puede utilizar binarios precompilados o requerir bibliotecas compatibles según arquitectura.
+
+Instalá Node.js 20 o superior. Se recomienda Node.js 22 LTS. Comprobá que node -v muestre una versión compatible.
+
+## 4. Preparar Termux / Android
+
+    pkg update && pkg upgrade -y
+    pkg install -y nodejs-lts git ffmpeg python make clang
+
+Comprobá:
+    node -v
+    npm -v
+    git --version
+    ffmpeg -version
     python --version
 
-Si Termux ofrece una versión principal de Node incompatible, no continúes hasta disponer de una versión compatible.
+La disponibilidad de paquetes nativos depende de la arquitectura y de la versión de Termux. Si canvas o better-sqlite3 no compilan, revisá las dependencias de compilación indicadas por el error.
 
-## 4. Instalar dependencias de Node.js
+## 5. Instalar paquetes de Node.js
 
-Entrá a la carpeta principal, donde está package.json, y ejecutá:
+El archivo package.json declara todas las dependencias de la aplicación. El proyecto declara Yarn Classic 1.22.22 y el repositorio incluye package-lock.json.
 
+Opción A — npm:
     npm install
 
-npm lee package.json, instala dependencies y devDependencies, y respeta package-lock.json si está incluido. No hace falta instalar cada paquete manualmente.
+Opción B — Yarn Classic:
+    npm install -g yarn@1.22.22
+    yarn install
 
-La lista exacta de paquetes y rangos de versión está en DEPENDENCIAS.md, generada desde el package.json real que se extrae del ZIP.
+Usá un solo gestor de paquetes para esa instalación. No mezcles npm y Yarn en la misma carpeta ni elimines los archivos de bloqueo sin motivo.
 
-Para revisar lo instalado:
-    npm list --depth=0
+La lista completa de dependencias, sus versiones declaradas y sus funciones está en DEPENDENCIAS.md.
 
-No reemplaces Baileys, SQLite ni módulos nativos por versiones diferentes sin comprobar compatibilidad con esta versión del bot.
+## 6. Dependencias especiales
 
-## 5. Errores de compilación
+- Baileys se obtiene desde GitHub mediante la dependencia declarada en package.json. Git y acceso de red a GitHub son necesarios.
+- better-sqlite3 contiene código nativo y puede necesitar compilación.
+- canvas puede necesitar bibliotecas del sistema como Cairo y Pango.
+- fluent-ffmpeg requiere que FFmpeg esté instalado por separado y disponible en PATH.
+- sharp procesa imágenes y puede depender de binarios compatibles con el sistema.
+- nodemon es una dependencia de desarrollo; no es necesaria para el arranque normal.
 
-Si npm falla compilando un módulo nativo, revisá:
-- Versión principal de Node.js compatible.
-- Python 3 instalado.
-- make y compilador C/C++ instalados.
-- Arquitectura del dispositivo compatible.
-- Que no estés reutilizando node_modules de otro sistema operativo o de otra versión de Node.
+Si el hosting bloquea dependencias Git, la instalación de Baileys puede fallar aunque npm funcione. No cambies la dependencia a otro repositorio o versión sin probar el bot.
 
-Para reconstruir módulos en la instalación actual:
-    npm rebuild
+## 7. Configurar propietario y servicios externos
 
-No borres bases de datos, configuración, plugins ni sesiones para resolver errores de compilación.
+1. Abrí el archivo de configuración del propietario incluido en el proyecto.
+2. Configurá el número autorizado en el formato esperado por el código.
+3. Mantené un único propietario si esa es la configuración que querés utilizar.
+4. Revisá los plugins que requieren servicios externos y configurá tus propias API keys donde cada plugin las lea.
+5. No publiques tokens, claves, contraseñas, sesiones ni archivos .env con valores reales.
 
-## 6. Configurar propietario y servicios API
+Los servicios externos pueden tener límites, interrupciones o cambios propios. Un error de proveedor no siempre es un error de instalación.
 
-- Abrí el archivo de configuración del propietario que incluye esta distribución y colocá el número autorizado en el formato que requiere el código.
-- Mantené un único propietario si esa es la configuración elegida para tu instalación.
-- Revisá qué plugins utilizan servicios externos y configurá tus propias claves en el archivo o variables de entorno que realmente lea cada plugin.
-- No publiques claves, tokens, contraseñas, sesiones ni archivos .env reales.
-
-Un error de API puede deberse a una clave inválida, límites del proveedor, caída del servicio o conexión de red; no necesariamente a npm o Node.js.
-
-## 7. Iniciar y vincular WhatsApp
+## 8. Iniciar y vincular WhatsApp
 
     npm start
 
-Seguí las indicaciones de la terminal para completar la vinculación. No compartas el código de vinculación ni la carpeta de autenticación.
+Seguí las indicaciones de la terminal para vincular WhatsApp. No compartas el código de vinculación ni la carpeta de autenticación.
 
-Para detener el bot, presioná Ctrl+C en esa terminal.
+Scripts adicionales declarados en package.json:
+- npm run qr: modo QR.
+- npm run code: modo código.
+- npm run dev: modo desarrollo con nodemon.
 
-## 8. Mantener activo el bot en VPS
+## 9. Actualizar el bot
 
-Probá primero que npm start inicie correctamente. Después configurá un administrador de procesos permitido por tu hosting. No copies node_modules desde Termux o Windows al servidor: ejecutá npm install directamente en el VPS.
+Guardá una copia privada de la configuración, las bases de datos y la sesión. Después:
 
-## 9. Actualizar
-
-Hacé una copia privada de seguridad de la configuración, bases de datos y sesión. Luego:
     git pull
     npm install
     npm start
 
-No subas la copia de seguridad al repositorio.
+No copies node_modules entre Android, Windows y Linux. Instalá las dependencias en el mismo sistema donde se ejecutará el bot.
 
 ## 10. Solución de problemas
 
-| Error | Revisión |
+| Error | Qué revisar |
 |---|---|
-| npm: command not found | Instalar Node.js y npm. |
-| node: command not found | Revisar instalación y PATH. |
-| Error al compilar un módulo | Node compatible, Python, make y compilador C/C++. |
-| FFmpeg no encontrado | Ejecutar ffmpeg -version y revisar PATH. |
-| Error de API/descarga | Revisar clave propia, proveedor, límites y conexión. |
-| WhatsApp no vincula | Revisar el log, la conexión y compatibilidad de Baileys; no compartir sesión. |
-| Un comando no responde | Comprobar que el plugin esté presente y cargado y usar el prefijo configurado. |
+| npm o node no se encuentran | Instalación de Node.js y PATH. |
+| Fallo al descargar Baileys | Git instalado, acceso a GitHub y restricciones del hosting. |
+| better-sqlite3 no compila | Versión de Node, Python, make y compilador C/C++. |
+| canvas no compila | Bibliotecas de desarrollo Cairo/Pango/JPEG/GIF/librsvg y compilador. |
+| FFmpeg no encontrado | Instalar FFmpeg y verificar PATH con ffmpeg -version. |
+| API o descarga falla | Clave propia, límites del proveedor, servicio y conexión. |
+| WhatsApp no vincula | Revisar log, red y compatibilidad de Baileys. Nunca compartir sesión. |
+| Un comando no responde | Verificar que el plugin esté incluido/cargado y usar el prefijo configurado. |
 
 ## 11. Seguridad
 
-Nunca publiques sesiones de WhatsApp, API keys, tokens, contraseñas, archivos .env reales, bases de datos privadas, números de terceros ni logs con información sensible. Cada instalación debe usar sus propias credenciales y datos.
+No publiques sesiones de WhatsApp, API keys, tokens, contraseñas, archivos .env reales, bases de datos privadas, números de terceros ni logs sensibles. Cada instalación debe utilizar sus propias credenciales y datos.
