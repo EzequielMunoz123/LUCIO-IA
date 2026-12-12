@@ -28,7 +28,7 @@ Estas herramientas se instalan en Android/Termux o en el servidor. No todas se i
 Después de clonar el repositorio, el instalador prepara automáticamente las herramientas y bibliotecas del sistema:
 
 ```bash
-pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils cairo pango libpng libjpeg-turbo giflib librsvg
+pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils libcairo pango libpng libjpeg-turbo giflib librsvg
 ```
 
 Desde la carpeta LUCIO-IA ejecutá:
