@@ -251,7 +251,8 @@ async function videoToWebp(media, seconds = MAX_DURATION) {
   const tmpOut = path.join(tempFolder, randomFileName("webp"));
   try {
     fs.writeFileSync(tmpIn, media);
-    const duracion = Math.max(1, Math.min(MAX_DURATION, Number(seconds) || MAX_DURATION));
+    // Mantener precisión subsegundo: redondear aquí podía cortar el final del audio.
+    const duracion = Math.max(0.1, Math.min(MAX_DURATION, Number(seconds) || MAX_DURATION));
     const fpsFuente = await detectarFpsFuente(tmpIn);
 
     // Intenta primero calidad alta y luego reduce FPS, tamaño y calidad.
@@ -351,7 +352,8 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION) {
 // maxSeconds = lo que dura el sticker (video animado), así el audio se ajusta a él.
 async function buildAudioMessage(conn, buffer, ext, fallbackSeconds = 0, maxSeconds = MAX_DURATION) {
   const { prepareWAMessageMedia } = await getBaileys();
-  const limit = Math.max(1, Math.min(MAX_DURATION, Math.round(maxSeconds) || MAX_DURATION));
+  // FFmpeg recibe el límite decimal real; no truncar/ redondear la duración.
+  const limit = Math.max(0.1, Math.min(MAX_DURATION, Number(maxSeconds) || MAX_DURATION));
   const { ogg, realSeconds } = await toOggOpus(buffer, ext, limit);
   // El audio se sube cifrado a WhatsApp y se adjunta al protobuf del sticker.
   const prepared = await prepareWAMessageMedia(
@@ -361,7 +363,9 @@ async function buildAudioMessage(conn, buffer, ext, fallbackSeconds = 0, maxSeco
   const audioMessage = prepared?.audioMessage;
   if (!audioMessage) throw new Error("WhatsApp no aceptó la subida del audio.");
   const sec = realSeconds > 0 ? realSeconds : fallbackSeconds > 0 ? fallbackSeconds : 5;
-  audioMessage.seconds = Math.max(1, Math.min(limit, Math.round(sec)));
+  // El campo seconds es entero en el protocolo, pero el archivo Opus conserva
+  // la duración decimal completa generada por FFmpeg.
+  audioMessage.seconds = Math.max(1, Math.min(Math.ceil(limit), Math.ceil(sec)));
   audioMessage.ptt = false;
   audioMessage.mimetype = "audio/ogg; codecs=opus";
   return audioMessage;
@@ -427,10 +431,12 @@ async function videoSeconds(buffer, fallback = 0) {
   const tmpIn = path.join(tempFolder, randomFileName("mp4"));
   try {
     fs.writeFileSync(tmpIn, buffer);
-    const r = await execFileAsync("ffmpeg", ["-hide_banner", "-i", tmpIn]).catch((e) => e);
-    const m = String(r?.stderr || "").match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
-    const sec = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
-    return sec > 0 ? sec : fallback;
+    const { stdout } = await execFileAsync("ffprobe", [
+      "-v", "error", "-show_entries", "format=duration",
+      "-of", "default=noprint_wrappers=1:nokey=1", tmpIn
+    ], { maxBuffer: 1024 * 1024, timeout: 30000 });
+    const sec = Number(String(stdout || "").trim());
+    return Number.isFinite(sec) && sec > 0 ? Math.min(MAX_DURATION, sec) : fallback;
   } catch {
     return fallback;
   } finally {
@@ -654,7 +660,7 @@ const handler = async (msg, { conn, text, command, usedPrefix }) => {
     const metadata = stickerMetadata(msg);
     // Con video el sticker dura lo que el video (hasta 60 s) y el audio se ajusta a eso.
     const visualSeconds = visual.kind === "video"
-      ? Math.max(1, Math.min(MAX_DURATION, Math.round(await videoSeconds(visualBuf, visual.seconds || MAX_DURATION))))
+      ? Math.max(0.1, Math.min(MAX_DURATION, await videoSeconds(visualBuf, visual.seconds || MAX_DURATION)))
       : MAX_DURATION;
     console.log(`[ssa] Convirtiendo a WebP (${visualSeconds}s)...`);
     const stickerBuffer = await buildSticker(visualBuf, visual.kind, metadata, visualSeconds);
