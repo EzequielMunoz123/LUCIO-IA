@@ -26,4 +26,9 @@ Los plugins son módulos independientes que agregan funciones al bot. Esta pági
 
 ## 📚 Inventario de archivos
 
-La lista detallada de archivos se mantiene automáticamente debajo de esta guía.\n\n<!-- INVENTARIO-AUTOMATICO-INICIO -->\n## 📂 Lista automática de archivos\n\nNo se encontró carpeta plugins.\n
+La lista detallada de archivos se mantiene automáticamente debajo de esta guía.\n\n
+
+<!-- INVENTARIO-AUTOMATICO-INICIO -->
+## 📂 Lista automática de archivos
+
+*La lista se actualiza automáticamente desde la carpeta plugins/.*
