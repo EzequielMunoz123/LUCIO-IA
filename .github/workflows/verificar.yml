@@ -34,6 +34,8 @@ jobs:
         run: node -e "const D=require('better-sqlite3');const db=new D(':memory:');if(db.prepare('select 1 as ok').get().ok!==1)process.exit(1);db.close()"
       - name: Comprobar módulos multimedia
         run: node --input-type=module -e "for (const p of ['canvas','sharp','fluent-ffmpeg']) await import(p)"
+      - name: Comprobar sintaxis de instaladores
+        run: bash -n scripts/install-termux.sh scripts/install-linux.sh
       - name: Comprobar sintaxis JavaScript
         shell: bash
         run: |
