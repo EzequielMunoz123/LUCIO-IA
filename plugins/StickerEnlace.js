@@ -8,11 +8,11 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import { ORBITX_BASE, ORBITX_KEY, NEOXR_BASE, NEOXR_KEY } from "../libs/apiConfig.js";
 import { canal } from "../disenos.js";
+import { videoToWebp, videoSeconds, buildAudioMessage, sendAudioSticker } from "./Ssa.js";
 
 const exec = promisify(execFile);
 const MAX_SECONDS = 60;
 const MAX_BYTES = 900 * 1024;
-const VF = "scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1";
 const tmp = ext => path.join(os.tmpdir(), "lucio-stk-" + crypto.randomBytes(8).toString("hex") + "." + ext);
 const prefixOf = conn => (conn?.subPrefixes || global.prefixes || ["."])[0] || ".";
 const isUrl = value => { try { return ["http:", "https:"].includes(new URL(value).protocol); } catch { return false; } };
@@ -77,32 +77,13 @@ async function duration(file) {
   if (!Number.isFinite(n) || n <= 0) throw new Error("No pude leer la duración del video.");
   return n;
 }
-async function sourceFps(file) {
-  try {
-    const { stdout } = await exec("ffprobe", ["-v","error","-select_streams","v:0","-show_entries","stream=avg_frame_rate","-of","default=noprint_wrappers=1:nokey=1",file], { timeout: 20000 });
-    const [a,b] = String(stdout).trim().split("/").map(Number), n = b ? a/b : a;
-    return Number.isFinite(n) && n > 0 ? n : 30;
-  } catch { return 30; }
-}
-async function convert(input, output, seconds) {
-  const fps = await sourceFps(input);
-  const profiles = [...(seconds <= 10 && fps >= 50 ? [[60,65,512],[60,55,448],[60,45,384]] : []),[30,70,512],[30,60,448],[30,50,384],[30,40,320],[24,35,320],[20,30,288],[15,25,256],[12,20,256],[10,15,224],[8,12,192],[6,8,160],[5,5,144]];
-  for (const [rate, quality, size] of profiles) {
-    try {
-      fs.rmSync(output,{force:true});
-      const filter = size === 512 ? VF : VF.replace(/512/g,String(size));
-      await exec("ffmpeg", ["-y","-i",input,"-t",String(Math.min(MAX_SECONDS,seconds)),"-vf","fps="+rate+","+filter,"-c:v","libwebp","-lossless","0","-compression_level","6","-q:v",String(quality),"-loop","0","-preset","picture","-an","-fps_mode","passthrough",output], { timeout: 180000, maxBuffer: 20*1024*1024 });
-      if (fs.statSync(output).size > 0 && fs.statSync(output).size <= MAX_BYTES) return fs.readFileSync(output);
-    } catch {}
-  }
-  throw new Error("El video no se pudo comprimir al límite de tamaño de sticker de WhatsApp.");
-}
-async function metadata(buffer, msg) {
+async function metadata(buffer, msg, provider) {
   const input=tmp("webp"), output=tmp("webp");
   try {
     fs.writeFileSync(input,buffer);
-    const d=new Date(), stamp=d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear();
-    const data={"sticker-pack-id":"lucio-ia-1.5.0","sticker-pack-name":"LUCIO-IA · "+(msg.pushName||"Usuario"),"sticker-pack-publisher":"LUCIO-IA 1.5.0 · eze.mz · "+stamp,emojis:["🎬"]};
+    const d=new Date(), stamp=d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+    const fuente=({tiktok:"TikTok",youtube:"YouTube",instagram:"Instagram"})[provider]||"Red social";
+    const data={"sticker-pack-id":"lucio-ia-1.5.0-sticker-enlace","sticker-pack-name":"🎬 Lo mandó hacer: "+(msg.pushName||"Usuario"),"sticker-pack-publisher":"🤖 Bot: LUCIO-IA 1.5.0\n👑 Creador: eze.mz\n🌐 Origen: "+fuente+"\n📅 Fecha: "+stamp,emojis:["🎬"]};
     const head=Buffer.from([0x49,0x49,0x2A,0,8,0,0,0,1,0,0x41,0x57,7,0,0,0,0,0,0x16,0,0,0]);
     const json=Buffer.from(JSON.stringify(data)), exif=Buffer.concat([head,json]); exif.writeUIntLE(json.length,14,4);
     const img=new webp.Image(); await img.load(input); img.exif=exif; await img.save(output);
@@ -121,9 +102,13 @@ const handler = async (msg,{conn,args=[],command}) => {
     await download(remote,input);
     const seconds=await duration(input);
     if (seconds < 0.15) throw new Error("El video es demasiado corto.");
-    const raw=await convert(input,output,Math.min(MAX_SECONDS,seconds));
-    const sticker=await metadata(raw,msg);
-    await conn.sendMessage(chat,{sticker,mimetype:"image/webp"},{quoted:msg});
+    const media=fs.readFileSync(input);
+    const clipSeconds=Math.min(MAX_SECONDS,seconds);
+    const raw=await videoToWebp(media,clipSeconds,MAX_BYTES-24*1024);
+    const sticker=await metadata(raw,msg,provider);
+    const realSeconds=await videoSeconds(media,clipSeconds);
+    const audioMessage=await buildAudioMessage(conn,media,"mp4",clipSeconds,realSeconds,true);
+    await sendAudioSticker(conn,chat,sticker,true,audioMessage,msg);
     await conn.sendMessage(chat,{react:{text:"✅",key:msg.key}}).catch(()=>{});
   } catch(e) {
     console.error("[StickerEnlace:"+provider+"]",e);
