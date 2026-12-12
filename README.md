@@ -124,7 +124,7 @@ Estos son comandos para instalar y administrar el proyecto desde la terminal; no
 
 | Comando | ¿Qué hace? |
 |---|---|
-| `npm install` | Instala los paquetes necesarios. |
+| `npm ci` | Instala los paquetes necesarios. |
 | `npm start` | Inicia el bot. |
 | `npm run qr` | Inicia el modo QR declarado por el proyecto. |
 | `npm run code` | Inicia el modo de código de vinculación. |
