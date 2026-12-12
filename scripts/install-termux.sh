@@ -81,7 +81,7 @@ echo
 echo "4/7 — 🧩 Comprobando bibliotecas de Canvas"
 pkg-config --exists cairo pango || {
   echo "❌ Termux no encuentra Cairo/Pango mediante pkg-config."
-  echo "   Revisá: pkg install -y cairo pango pkg-config"
+  echo "   Revisá: pkg install -y libcairo pango pkg-config"
   exit 1
 }
 echo "✅ Cairo $(pkg-config --modversion cairo) | Pango $(pkg-config --modversion pango)"
