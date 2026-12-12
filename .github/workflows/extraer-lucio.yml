@@ -1,0 +1,63 @@
+name: Extraer LUCIO-IA 1.5.0
+on:
+  push:
+    branches: [main]
+    paths:
+      - "LUCIO-IA-1.5.0-GITHUB-LUCIO-IA-OWNER-EZEMZ.zip"
+      - ".github/workflows/extraer-lucio.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extraer ZIP conservando el original
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="LUCIO-IA-1.5.0-GITHUB-LUCIO-IA-OWNER-EZEMZ.zip"
+          test -s "$ZIP"
+          mkdir -p /tmp/lucio-extract
+          unzip -q "$ZIP" -d /tmp/lucio-extract
+          mapfile -t entries < <(find /tmp/lucio-extract -mindepth 1 -maxdepth 1 -printf '%f\n')
+          if [ "${#entries[@]}" -eq 1 ] && [ -d "/tmp/lucio-extract/${entries[0]}" ]; then
+            SOURCE="/tmp/lucio-extract/${entries[0]}"
+          else
+            SOURCE="/tmp/lucio-extract"
+          fi
+          rsync -a --exclude='.git' "$SOURCE"/ ./
+          echo "Archivos extraídos:"
+          find . -type f ! -path './.git/*' | sort | wc -l
+      - name: Crear inventario inicial de plugins
+        shell: bash
+        run: |
+          {
+            echo "# Inventario de comandos y plugins — LUCIO-IA 1.5.0"
+            echo
+            echo "Este inventario enumera los plugins incluidos en el ZIP extraído. Los comandos disponibles se muestran en los menús del bot y se resuelven según el prefijo configurado."
+            echo
+            if [ -d plugins ]; then
+              find plugins -type f \( -name '*.js' -o -name '*.cjs' \) | sort | while IFS= read -r file; do
+                echo "- `$file`"
+              done
+            else
+              echo "No se encontró una carpeta plugins en la raíz; revisar la estructura extraída."
+            fi
+          } > PLUGINS-LUCIO-IA.md
+      - name: Publicar archivos extraídos
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No hay cambios para publicar."
+          else
+            git commit -m "Extraer LUCIO-IA 1.5.0 y publicar plugins"
+            git push
+          fi
