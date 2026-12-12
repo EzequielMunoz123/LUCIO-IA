@@ -1,3 +1,4 @@
+# Mantiene intactas las guías y actualiza el listado real de plugins tras extraer el ZIP.
 name: Extraer LUCIO-IA 1.5.0
 on:
   push:
