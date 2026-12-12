@@ -44,11 +44,25 @@ Si Termux pregunta si querés continuar, confirmá.
 pkg install -y nodejs-lts git ffmpeg
 ```
 
+**4.1. Instalar npm (en versiones recientes de Termux puede venir separado)**
+
+```bash
+pkg install -y npm
+```
+
 **4. Instalar herramientas para módulos nativos**
 
 ```bash
 pkg install -y python make clang pkg-config
 ```
+
+**4.2. Instalar bibliotecas de imagen que puede necesitar canvas**
+
+```bash
+pkg install -y pango libcairo libpng libjpeg-turbo giflib librsvg
+```
+
+Si algún paquete no existe en tu repositorio de Termux, no fuerces la instalación: anotá el nombre y revisá el error de canvas en la sección C.
 
 **5. Comprobar Node.js**
 
@@ -397,7 +411,7 @@ Node.js no está instalado o la terminal está usando una versión antigua.
 **Termux:**
 
 ```bash
-pkg install -y nodejs-lts
+pkg install -y nodejs-lts npm
 ```
 
 **Debian/Ubuntu:** repetí la instalación de Node.js 22 de la sección B2. Después comprobá:
