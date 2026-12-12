@@ -10,6 +10,7 @@ import { promisify } from "util";
 import { ORBITX_BASE, ORBITX_KEY, NEOXR_BASE, NEOXR_KEY } from "../libs/apiConfig.js";
 import { canal } from "../disenos.js";
 import { videoToWebp, videoSeconds, buildAudioMessage, sendAudioSticker } from "./Ssa.js";
+// Los enlaces usan el mismo conversor 512x512 y perfiles 30/24 FPS que /ss.
 
 const exec = promisify(execFile);
 const MAX_SECONDS = 60;
