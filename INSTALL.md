@@ -33,7 +33,7 @@ pkg update && pkg upgrade -y
 **2. Instalar Node.js, Git, FFmpeg y herramientas de compilación**
 
 ```bash
-pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils cairo pango libpng libjpeg-turbo giflib librsvg
+pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils libcairo pango libpng libjpeg-turbo giflib librsvg
 ```
 
 **3. Comprobar versiones**
