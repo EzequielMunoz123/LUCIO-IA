@@ -207,7 +207,26 @@ function isWebpAnimated(buf) {
 }
 
 // === Conversión a webp ===
-const VF_BASE = "scale=512:512:force_original_aspect_ratio=increase,crop=512:512,setsar=1";
+// Encuadre cuadrado sin cortar el contenido: fondo ampliado y desenfocado + imagen completa.
+function squareFilter(size = 512, crop = null, fps = null) {
+  const foreground = crop ? "crop=" + crop.w + ":" + crop.h + ":" + crop.x + ":" + crop.y + "," : "";
+  const rate = fps ? ",fps=" + fps : "";
+  return "[0:v]split=2[bg][fg];[bg]scale=" + size + ":" + size + ":force_original_aspect_ratio=increase,crop=" + size + ":" + size + ",gblur=sigma=22[bg];[fg]" + foreground + "scale=" + size + ":" + size + ":force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2" + rate + ",setsar=1[out]";
+}
+
+async function detectVideoBorders(input) {
+  try {
+    const { stderr = "" } = await execFileAsync("ffmpeg", ["-hide_banner", "-t", "2", "-i", input, "-vf", "cropdetect=limit=0.08:round=2:reset=0", "-an", "-f", "null", "-"], { maxBuffer: 1024 * 1024 * 8, timeout: 20000 });
+    const matches = [...String(stderr).matchAll(/crop=(\\d+):(\\d+):(\\d+):(\\d+)/g)];
+    if (!matches.length) return null;
+    const [w, h, x, y] = matches[matches.length - 1].slice(1).map(Number);
+    const probe = await execFileAsync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0", input], { maxBuffer: 1024 * 1024, timeout: 15000 });
+    const [sw, sh] = String(probe.stdout || "").trim().split("x").map(Number);
+    if (!sw || !sh || !w || !h || w * h < sw * sh * 0.78) return null;
+    if (w > sw || h > sh || x < 0 || y < 0 || x + w > sw || y + h > sh) return null;
+    return { w, h, x, y };
+  } catch { return null; }
+}
 
 async function imageToWebp(media) {
   const tmpIn = path.join(tempFolder, randomFileName("jpg"));
@@ -216,7 +235,8 @@ async function imageToWebp(media) {
     fs.writeFileSync(tmpIn, media);
     await execFileAsync("ffmpeg", [
       "-y", "-i", tmpIn,
-      "-vf", VF_BASE,
+      "-filter_complex", squareFilter(512),
+      "-map", "[out]",
       "-c:v", "libwebp", "-lossless", "0", "-q:v", "80",
       "-frames:v", "1", "-an",
       tmpOut
@@ -254,6 +274,7 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     // Mantener precisión subsegundo: redondear aquí podía cortar el final del audio.
     const duracion = Math.max(0.1, Math.min(MAX_DURATION, Number(seconds) || MAX_DURATION));
     const fpsFuente = await detectarFpsFuente(tmpIn);
+    const crop = await detectVideoBorders(tmpIn);
 
     // Intenta primero calidad alta y luego reduce FPS, tamaño y calidad.
     // Cada perfil es independiente: un fallo puntual de FFmpeg no cancela /ss.
@@ -262,8 +283,7 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     const perfiles = [
       ...perfiles60,
       [30, 70, 512], [30, 60, 448], [30, 50, 384], [30, 40, 320],
-      [24, 35, 320], [20, 30, 288], [15, 25, 256], [12, 20, 256],
-      [10, 15, 224], [8, 12, 192], [6, 8, 160], [5, 5, 144]
+      [24, 38, 320], [20, 34, 288], [15, 28, 256]
     ];
 
     let out = null;
@@ -271,10 +291,10 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     for (const [fps, q, size] of perfiles) {
       try {
         fs.rmSync(tmpOut, { force: true });
-        const vf = size === 512 ? VF_BASE : VF_BASE.replace(/512/g, String(size));
+        const graph = squareFilter(size, crop, fps);
         await execFileAsync("ffmpeg", [
           "-y", "-i", tmpIn, "-t", String(duracion),
-          "-vf", `fps=${fps},${vf}`,
+          "-filter_complex", graph, "-map", "[out]",
           "-c:v", "libwebp", "-lossless", "0", "-compression_level", "6",
           "-q:v", String(q), "-loop", "0", "-preset", "picture",
           "-an", "-fps_mode", "passthrough", tmpOut
@@ -328,15 +348,13 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration =
       ({ stderr } = await execFileAsync("ffmpeg", [
         "-y", "-i", tmpIn,
         "-vn", "-map", "0:a:0",
-        "-t", String(maxSeconds),
         "-af", padToDuration
-          // Normaliza el inicio de la pista: algunos MP4 traen audio con start_time
-          // distinto al video. Después rellena hasta la duración exacta del sticker.
-          ? `asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0,apad=whole_dur=${maxSeconds},atrim=duration=${maxSeconds},asetpts=N/SR/TB`
-          : "asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0",
+          // Preservar PTS hasta el resampler: rellena desfases iniciales y finales.
+          ? `aresample=48000:async=1000:first_pts=0,apad=whole_dur=${maxSeconds},atrim=start=0:duration=${maxSeconds},asetpts=N/SR/TB`
+          : "aresample=48000:async=1000:first_pts=0,asetpts=N/SR/TB",
         "-c:a", "libopus", "-b:a", "48k", "-vbr", "on",
         "-compression_level", "10", "-ac", "1", "-ar", "48000",
-        "-application", "audio", "-avoid_negative_ts", "make_zero",
+        "-application", "audio", "-frame_duration", "20", "-map_metadata", "-1",
         "-f", "ogg", tmpOut
       ], { maxBuffer: 1024 * 1024 * 20 }));
     } catch {
@@ -355,8 +373,8 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration =
       const measured = Number(String(probe.stdout || "").trim());
       if (Number.isFinite(measured) && measured > 0) encodedSeconds = measured;
     } catch {}
-    if (padToDuration && encodedSeconds > 0 && encodedSeconds < maxSeconds - 0.25) {
-      throw new Error(`El audio convertido quedó corto (${encodedSeconds.toFixed(2)}s de ${Number(maxSeconds).toFixed(2)}s).`);
+    if (padToDuration && (!encodedSeconds || Math.abs(encodedSeconds - maxSeconds) > 0.20)) {
+      throw new Error(`El audio convertido no quedó sincronizado (${encodedSeconds ? encodedSeconds.toFixed(2) : "duración desconocida"}s de ${Number(maxSeconds).toFixed(2)}s).`);
     }
     return { ogg, realSeconds: encodedSeconds };
   } finally {
