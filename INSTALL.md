@@ -1,70 +1,128 @@
-# Instalación y configuración de LUCIO-IA 1.5.0
+# Instalación completa — LUCIO-IA 1.5.0
 
-Esta guía describe una instalación nueva. No copies sesiones ni bases de datos de otra persona.
+Seguí los pasos en orden. Ejecutá cada comando desde la terminal.
 
-## 1. Requisitos
+## 1. Requisitos y para qué sirve cada herramienta
 
-- Node.js 20 o superior.
-- npm.
-- Git.
-- FFmpeg para las funciones multimedia que lo requieren.
+| Herramienta | Uso |
+|---|---|
+| Node.js 22 LTS | Ejecuta el bot y los módulos JavaScript. |
+| npm | Instala las dependencias de package.json. |
+| Git | Descarga y actualiza el repositorio. |
+| FFmpeg | Procesa audio, video, stickers y multimedia. |
+| Python 3 | Puede ser necesario para compilar módulos nativos. |
+| make y compilador C/C++ | Herramientas de compilación de dependencias nativas. |
 
-Comprobá las herramientas con: `node -v`, `npm -v`, `git --version` y `ffmpeg -version`.
+Comprobá:
+    node -v
+    npm -v
+    git --version
+    ffmpeg -version
+    python3 --version
+
+Usá Node.js 22 LTS para evitar incompatibilidades entre módulos nativos y la versión de Node.
 
 ## 2. Descargar el proyecto
 
-`git clone https://github.com/EzequielMunoz123/LUCIO-IA.git`
+    git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
+    cd LUCIO-IA
 
-`cd LUCIO-IA`
+Si descargaste el ZIP manualmente, extraelo y entrá a la carpeta que contiene package.json.
 
-## 3. Instalar dependencias
+## 3. Instalar herramientas del sistema
 
-`npm install`
+### Debian / Ubuntu / VPS
 
-Si una dependencia nativa falla al compilar, revisá que tu versión de Node.js sea compatible y que el sistema tenga las herramientas de compilación necesarias.
+    sudo apt update
+    sudo apt install -y git ffmpeg python3 make g++ build-essential
 
-## 4. Configurar el propietario
+Instalá Node.js 22 LTS y npm desde una fuente oficial. Verificá con node -v y npm -v.
 
-Configurá el número de WhatsApp que tendrá permisos de propietario usando el formato internacional, solo dígitos y sin el signo +. Revisá el archivo de configuración incluido en la distribución.
+### Termux / Android
 
-No agregues números de otras personas sin su autorización. En una instalación propia, el propietario debe ser quien administra ese bot.
+    pkg update && pkg upgrade -y
+    pkg install -y nodejs-lts git ffmpeg python make clang
 
-## 5. Configurar servicios externos
+Verificá:
+    node -v
+    npm -v
+    git --version
+    ffmpeg -version
+    python --version
 
-Algunas funciones pueden depender de proveedores externos. Configurá tus propias claves en las variables de entorno o en el mecanismo que indique la distribución.
+Si Termux ofrece una versión principal de Node incompatible, no continúes hasta disponer de una versión compatible.
 
-No publiques claves en GitHub, capturas, logs ni mensajes. No uses claves compartidas que no te pertenezcan.
+## 4. Instalar dependencias de Node.js
 
-## 6. Iniciar y vincular WhatsApp
+Entrá a la carpeta principal, donde está package.json, y ejecutá:
 
-Ejecutá `npm start` y seguí la salida de la terminal para completar la vinculación. Mantené privada la carpeta de sesión: permite acceder a tu cuenta de WhatsApp.
+    npm install
 
-## 7. Termux (Android)
+npm lee package.json, instala dependencies y devDependencies, y respeta package-lock.json si está incluido. No hace falta instalar cada paquete manualmente.
 
-Instalá Termux desde una fuente oficial y ejecutá:
+La lista exacta de paquetes y rangos de versión está en DEPENDENCIAS.md, generada desde el package.json real que se extrae del ZIP.
 
-`pkg update && pkg upgrade`
+Para revisar lo instalado:
+    npm list --depth=0
 
-`pkg install nodejs-lts git ffmpeg python make clang`
+No reemplaces Baileys, SQLite ni módulos nativos por versiones diferentes sin comprobar compatibilidad con esta versión del bot.
 
-`git clone https://github.com/EzequielMunoz123/LUCIO-IA.git`
+## 5. Errores de compilación
 
-`cd LUCIO-IA && npm install && npm start`
+Si npm falla compilando un módulo nativo, revisá:
+- Versión principal de Node.js compatible.
+- Python 3 instalado.
+- make y compilador C/C++ instalados.
+- Arquitectura del dispositivo compatible.
+- Que no estés reutilizando node_modules de otro sistema operativo o de otra versión de Node.
 
-La compilación de módulos nativos puede requerir paquetes adicionales según Android y Node.js.
+Para reconstruir módulos en la instalación actual:
+    npm rebuild
 
-## 8. Servidor Linux / VPS
+No borres bases de datos, configuración, plugins ni sesiones para resolver errores de compilación.
 
-Instalá Node.js 20 o superior, Git y FFmpeg. Cloná el repositorio, instalá dependencias y ejecutá `npm start`.
+## 6. Configurar propietario y servicios API
 
-Para mantener el proceso activo, utilizá el administrador de procesos que ofrezca tu hosting o uno compatible, si está permitido por el proveedor.
+- Abrí el archivo de configuración del propietario que incluye esta distribución y colocá el número autorizado en el formato que requiere el código.
+- Mantené un único propietario si esa es la configuración elegida para tu instalación.
+- Revisá qué plugins utilizan servicios externos y configurá tus propias claves en el archivo o variables de entorno que realmente lea cada plugin.
+- No publiques claves, tokens, contraseñas, sesiones ni archivos .env reales.
 
-## 9. Seguridad y privacidad
+Un error de API puede deberse a una clave inválida, límites del proveedor, caída del servicio o conexión de red; no necesariamente a npm o Node.js.
 
-Nunca publiques sesiones de WhatsApp, archivos `.env` con claves reales, tokens, contraseñas, API keys, bases de datos de grupos o usuarios, números de terceros ni logs con datos privados.
+## 7. Iniciar y vincular WhatsApp
 
-Cada instalación debe generar sus propios datos y credenciales.
+    npm start
 
-## 10. Ayuda
+Seguí las indicaciones de la terminal para completar la vinculación. No compartas el código de vinculación ni la carpeta de autenticación.
 
-Al reportar un error, indicá el sistema operativo, versión de Node.js, comando ejecutado y mensaje de error. Eliminá números, tokens y datos privados del reporte.
+Para detener el bot, presioná Ctrl+C en esa terminal.
+
+## 8. Mantener activo el bot en VPS
+
+Probá primero que npm start inicie correctamente. Después configurá un administrador de procesos permitido por tu hosting. No copies node_modules desde Termux o Windows al servidor: ejecutá npm install directamente en el VPS.
+
+## 9. Actualizar
+
+Hacé una copia privada de seguridad de la configuración, bases de datos y sesión. Luego:
+    git pull
+    npm install
+    npm start
+
+No subas la copia de seguridad al repositorio.
+
+## 10. Solución de problemas
+
+| Error | Revisión |
+|---|---|
+| npm: command not found | Instalar Node.js y npm. |
+| node: command not found | Revisar instalación y PATH. |
+| Error al compilar un módulo | Node compatible, Python, make y compilador C/C++. |
+| FFmpeg no encontrado | Ejecutar ffmpeg -version y revisar PATH. |
+| Error de API/descarga | Revisar clave propia, proveedor, límites y conexión. |
+| WhatsApp no vincula | Revisar el log, la conexión y compatibilidad de Baileys; no compartir sesión. |
+| Un comando no responde | Comprobar que el plugin esté presente y cargado y usar el prefijo configurado. |
+
+## 11. Seguridad
+
+Nunca publiques sesiones de WhatsApp, API keys, tokens, contraseñas, archivos .env reales, bases de datos privadas, números de terceros ni logs con información sensible. Cada instalación debe usar sus propias credenciales y datos.
