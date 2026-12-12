@@ -1,0 +1,25 @@
+name: Crear ZIP de LUCIO-IA
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/StickerEnlace.js"
+      - ".github/workflows/paquete-zip.yml"
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Crear ZIP completo con archivos versionados
+        run: |
+          git archive --format=zip --prefix=LUCIO-IA-1.5.0/ HEAD > LUCIO-IA-1.5.0-STICKERS-ENLACE.zip
+          test -s LUCIO-IA-1.5.0-STICKERS-ENLACE.zip
+      - name: Publicar ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUCIO-IA-1.5.0-STICKERS-ENLACE
+          path: LUCIO-IA-1.5.0-STICKERS-ENLACE.zip
+          if-no-files-found: error
+          retention-days: 7
