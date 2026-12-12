@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "plugins/StickerEnlace.js"
+      - "plugins/Ssa.js"
       - ".github/workflows/paquete-zip.yml"
   workflow_dispatch:
 jobs:
