@@ -34,7 +34,7 @@ pkg upgrade -y
 
 echo
 echo "2/7 — 🧰 Instalando herramientas y bibliotecas nativas"
-pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils cairo pango libpng libjpeg-turbo giflib librsvg
+pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils libcairo pango libpng libjpeg-turbo giflib librsvg
 
 for cmd in node npm git ffmpeg ffprobe python make clang pkg-config; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "❌ No se instaló el comando requerido: $cmd"; exit 1; }
