@@ -275,10 +275,11 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     fs.writeFileSync(tmpIn, media);
     const duracion = Math.max(0.1, Math.min(MAX_DURATION, Number(seconds) || MAX_DURATION));
 
-    // Método clásico que ya utilizaba LUCIO: filtro de video simple (-vf),
-    // sin el filter_complex de fondo/overlay que se incorporó después.
-    // Se conserva 512x512 y 30 FPS; se comprime calidad de forma progresiva.
-    const perfiles = [82, 70, 58, 46, 34, 22, 12, 5, 0];
+    // Método clásico rápido: filtro simple (-vf), sin fondo/overlay.
+    // Se estima una calidad inicial según duración y se hacen como máximo
+    // tres codificaciones; siempre 30 FPS y 512x512.
+    const calidadInicial = duracion > 40 ? 14 : duracion > 25 ? 22 : duracion > 12 ? 34 : 48;
+    const perfiles = [...new Set([calidadInicial, Math.max(0, calidadInicial - 18), 0])];
     let ultimoError = null;
     let menorTamano = Infinity;
     let elegido = null;
@@ -287,24 +288,25 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
       try {
         fs.rmSync(tmpOut, { force: true });
         await execFileAsync("ffmpeg", [
-          "-hide_banner", "-loglevel", "error", "-y", "-i", tmpIn,
+          "-hide_banner", "-loglevel", "error", "-y",
+          "-threads", "2", "-filter_threads", "2", "-i", tmpIn,
           "-t", String(duracion),
-          "-vf", "fps=30,scale=512:512:force_original_aspect_ratio=increase,crop=512:512,setsar=1",
-          "-c:v", "libwebp", "-lossless", "0", "-compression_level", "6",
+          "-vf", "fps=30,scale=512:512:force_original_aspect_ratio=increase:flags=fast_bilinear,crop=512:512,setsar=1",
+          "-c:v", "libwebp", "-lossless", "0", "-compression_level", "3",
           "-q:v", String(quality), "-loop", "0", "-preset", "picture",
           "-an", "-fps_mode", "passthrough", tmpOut
-        ], { maxBuffer: 1024 * 1024 * 20, timeout: 120000, killSignal: "SIGKILL" });
+        ], { maxBuffer: 1024 * 1024 * 12, timeout: 75000, killSignal: "SIGKILL" });
 
         const candidate = fs.readFileSync(tmpOut);
         if (candidate.length && candidate.length < menorTamano) menorTamano = candidate.length;
         if (candidate.length && candidate.length <= maxBytes) {
           elegido = candidate;
-          console.log(`[ssa] WebP clásico: 30fps, 512px, q${quality}, ${candidate.length}/${maxBytes} bytes`);
+          console.log(`[ssl] WebP clásico rápido: 30fps, 512px, q${quality}, ${candidate.length}/${maxBytes} bytes`);
           break;
         }
       } catch (e) {
         ultimoError = e;
-        console.warn(`[ssa] Falló conversión clásica q${quality}:`, e.message);
+        console.warn(`[ssl] Falló conversión q${quality}:`, e.message);
       }
     }
 
