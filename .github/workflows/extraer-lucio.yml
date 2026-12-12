@@ -23,23 +23,28 @@ jobs:
           test -s "$ZIP"
           mkdir -p /tmp/lucio-extract
           unzip -q "$ZIP" -d /tmp/lucio-extract
-          mapfile -t entries < <(find /tmp/lucio-extract -mindepth 1 -maxdepth 1 -printf '%f\n')
+          mapfile -t entries < <(find /tmp/lucio-extract -mindepth 1 -maxdepth 1 -printf '%f\\n')
           if [ "${#entries[@]}" -eq 1 ] && [ -d "/tmp/lucio-extract/${entries[0]}" ]; then
             SOURCE="/tmp/lucio-extract/${entries[0]}"
           else
             SOURCE="/tmp/lucio-extract"
           fi
-          rsync -a --exclude='.git' --exclude='README.md' --exclude='INSTALL.md' --exclude='CHANGELOG.md' --exclude='DEPENDENCIAS.md' --exclude='PLUGINS-LUCIO-IA.md' --exclude='.github/' "$SOURCE"/ ./
+          rsync -a --exclude='.git' --exclude='README.md' --exclude='INSTALL.md' --exclude='CHANGELOG.md' --exclude='DEPENDENCIAS.md' --exclude='PLUGINS-LUCIO-IA.md' --exclude='GUIA-COMANDOS.md' --exclude='.github/' "$SOURCE"/ ./
           test -f package.json
-      - name: Generar inventarios reales de dependencias y plugins
+      - name: Actualizar inventario de plugins sin borrar la guía
         shell: bash
         run: |
           set -euo pipefail
           node <<'NODE'
           const fs = require('fs');
-          const walk = d => fs.existsSync(d) ? fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e => e.isDirectory()?walk(d+'/'+e.name):(/\.(js|cjs|mjs)$/.test(e.name)?[d+'/'+e.name]:[])) : [];
+          const marker = '<!-- INVENTARIO-AUTOMATICO-INICIO -->';
+          const guidePath = 'PLUGINS-LUCIO-IA.md';
+          const existing = fs.existsSync(guidePath) ? fs.readFileSync(guidePath, 'utf8') : '# 🧰 Plugins incluidos en LUCIO-IA 1.5.0\\n';
+          const intro = existing.split(marker)[0].trimEnd();
+          const walk = d => fs.existsSync(d) ? fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e => e.isDirectory()?walk(d+'/'+e.name):(/\\.(js|cjs|mjs)$/.test(e.name)?[d+'/'+e.name]:[])) : [];
           const files = walk('plugins');
-          fs.writeFileSync('PLUGINS-LUCIO-IA.md', '# Plugins incluidos\n\n' + (files.length ? files.map(f=>'- '+f).join('\n') : 'No se encontró carpeta plugins.') + '\n');
+          const inventory = files.length ? files.map(f => '- `' + f + '`').join('\\n') : 'No se encontró carpeta plugins.';
+          fs.writeFileSync(guidePath, intro + '\\n\\n' + marker + '\\n## 📂 Lista automática de archivos\\n\\n' + inventory + '\\n');
           NODE
       - name: Publicar extracción
         shell: bash
@@ -49,6 +54,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "Extraer LUCIO-IA y generar inventarios"
+            git commit -m "Extraer LUCIO-IA y actualizar inventario"
             git push
           fi
