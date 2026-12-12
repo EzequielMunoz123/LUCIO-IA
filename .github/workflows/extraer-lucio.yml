@@ -23,7 +23,7 @@ jobs:
           test -s "$ZIP"
           mkdir -p /tmp/lucio-extract
           unzip -q "$ZIP" -d /tmp/lucio-extract
-          mapfile -t entries < <(find /tmp/lucio-extract -mindepth 1 -maxdepth 1 -printf '%f\\n')
+          mapfile -t entries < <(find /tmp/lucio-extract -mindepth 1 -maxdepth 1 -printf '%f\n')
           if [ "${#entries[@]}" -eq 1 ] && [ -d "/tmp/lucio-extract/${entries[0]}" ]; then
             SOURCE="/tmp/lucio-extract/${entries[0]}"
           else
@@ -38,17 +38,17 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          let out = '# Dependencias de LUCIO-IA 1.5.0\\n\\nInventario generado desde package.json.\\n';
+          let out = '# Dependencias de LUCIO-IA 1.5.0\n\nInventario generado desde package.json.\n';
           for (const key of ['dependencies','devDependencies','optionalDependencies']) {
-            out += '\\n## ' + key + '\\n\\n';
+            out += '\n## ' + key + '\n\n';
             const deps = Object.entries(p[key] || {}).sort(([a],[b]) => a.localeCompare(b));
-            out += deps.length ? deps.map(([name,version]) => '- ' + name + ': ' + version).join('\\n') + '\\n' : 'Sin paquetes declarados.\\n';
+            out += deps.length ? deps.map(([name,version]) => '- ' + name + ': ' + version).join('\n') + '\n' : 'Sin paquetes declarados.\n';
           }
-          out += '\\nInstalación: npm install\\n';
+          out += '\nInstalación: npm install\n';
           fs.writeFileSync('DEPENDENCIAS.md', out);
-          const walk = d => fs.existsSync(d) ? fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e => e.isDirectory()?walk(d+'/'+e.name):(/\\.(js|cjs|mjs)$/.test(e.name)?[d+'/'+e.name]:[])) : [];
+          const walk = d => fs.existsSync(d) ? fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e => e.isDirectory()?walk(d+'/'+e.name):(/\.(js|cjs|mjs)$/.test(e.name)?[d+'/'+e.name]:[])) : [];
           const files = walk('plugins');
-          fs.writeFileSync('PLUGINS-LUCIO-IA.md', '# Plugins incluidos\\n\\n' + (files.length ? files.map(f=>'- '+f).join('\\n') : 'No se encontró carpeta plugins.') + '\\n');
+          fs.writeFileSync('PLUGINS-LUCIO-IA.md', '# Plugins incluidos\n\n' + (files.length ? files.map(f=>'- '+f).join('\n') : 'No se encontró carpeta plugins.') + '\n');
           NODE
       - name: Publicar extracción
         shell: bash
