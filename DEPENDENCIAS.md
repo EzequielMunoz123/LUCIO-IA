@@ -15,7 +15,7 @@ Estas herramientas se instalan en Android/Termux o en el servidor. No todas se i
 | Herramienta | Versión / requisito | ¿Para qué se utiliza? |
 |---|---|---|
 | 🟢 Node.js | >= 20.0.0; recomendado 22 LTS | Ejecuta el código del bot. |
-| 📦 npm | Incluido con Node.js | Instala las bibliotecas del proyecto. |
+| 📦 npm | Paquete separado en algunas versiones recientes de Termux | Instala las bibliotecas del proyecto. |
 | 🧶 Yarn Classic | 1.22.22, opcional | Gestor alternativo declarado por el proyecto. |
 | 🌐 Git | Versión disponible | Clona el repositorio y descarga Baileys desde GitHub. |
 | 🎞️ FFmpeg | Versión disponible | Procesa audio, video y stickers. |
@@ -38,7 +38,17 @@ pkg install -y nodejs-lts git ffmpeg
 ```
 
 ```bash
-pkg install -y python make clang
+pkg install -y npm
+```
+
+```bash
+pkg install -y python make clang pkg-config
+```
+
+Bibliotecas opcionales para compilar canvas en Termux:
+
+```bash
+pkg install -y pango libcairo libpng libjpeg-turbo giflib librsvg
 ```
 
 ### 🐧 Paquetes para Debian / Ubuntu / VPS
