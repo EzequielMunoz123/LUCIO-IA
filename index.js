@@ -1873,36 +1873,7 @@ Advertencia ${total}/5. Los enlaces dentro de comandos válidos de descarga sí 
     }
   } catch (e) { console.error("[antibots] Error:", e?.message || e); }
 
-  // AntiBots: solo marca cuentas identificadas explícitamente por la metadata.
-  try {
-    if (isGroupHere && Number(await getConfig(chatId, "antibots")) === 1 && !m.key.fromMe) {
-      const identity = await getSenderIdentity();
-      const meta = await sock.groupMetadata(chatId).catch(() => null);
-      const ids = new Set([identity.raw, identity.realJid, identity.lidJid, ...identity.numbers].filter(Boolean).map(String));
-      const participant = (meta?.participants || []).find(p => [p?.id,p?.jid,p?.pn,p?.phoneNumber].filter(Boolean).some(v => ids.has(String(v)) || ids.has(String(v).split("@")[0].split(":")[0])));
-      const markedBot = !!(participant && (participant.isBot === true || participant.is_bot === true || participant.bot === true || String(participant.type || "").toLowerCase() === "bot"));
-      if (markedBot) {
-        const admin = await isAdminByIdentity(chatId, identity);
-        const owner = safeIsOwner(identity.raw) || safeIsOwner(identity.realJid) || [...identity.numbers].some(n => safeIsOwner(n));
-        if (!admin && !owner) {
-          const warnPath = path.resolve("./antibots-warnings.json");
-          let data = {}; try { data = JSON.parse(fs.readFileSync(warnPath, "utf8")); } catch {}
-          data[chatId] ||= {}; const keys = [...identity.numbers].filter(Boolean);
-          const total = Math.max(0, ...keys.map(k => Number(data[chatId][k] || 0))) + 1;
-          for (const k of keys) data[chatId][k] = total;
-          if (total >= 3) {
-            await sock.sendMessage(chatId, { text: `🤖 @${identity.mentionNum} fue eliminado por AntiBots (3/3).`, mentions: [identity.mentionJid] }).catch(() => {});
-            if (await removeUser(chatId, identity)) for (const k of keys) data[chatId][k] = 0;
-          } else {
-            await sock.sendMessage(chatId, { text: `⚠️ Cuenta marcada como bot: advertencia ${total}/3 para @${identity.mentionNum}.`, mentions: [identity.mentionJid] }).catch(() => {});
-          }
-          fs.writeFileSync(warnPath, JSON.stringify(data, null, 2)); return true;
-        }
-      }
-    }
-  } catch (e) { console.error("[antibots] Error:", e?.message || e); }
-
-  const antilinkState = await getConfig(chatId, "antilink");
+    const antilinkState = await getConfig(chatId, "antilink");
 
   if (isGroupHere && parseInt(antilinkState) === 1) {
     const texto =
