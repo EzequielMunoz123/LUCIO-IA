@@ -12,11 +12,10 @@ jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Extraer ZIP conservando el original
+      - name: Extraer ZIP preservando documentación
         shell: bash
         run: |
           set -euo pipefail
@@ -24,40 +23,41 @@ jobs:
           test -s "$ZIP"
           mkdir -p /tmp/lucio-extract
           unzip -q "$ZIP" -d /tmp/lucio-extract
-          mapfile -t entries < <(find /tmp/lucio-extract -mindepth 1 -maxdepth 1 -printf '%f\n')
+          mapfile -t entries < <(find /tmp/lucio-extract -mindepth 1 -maxdepth 1 -printf '%f\\n')
           if [ "${#entries[@]}" -eq 1 ] && [ -d "/tmp/lucio-extract/${entries[0]}" ]; then
             SOURCE="/tmp/lucio-extract/${entries[0]}"
           else
             SOURCE="/tmp/lucio-extract"
           fi
-          rsync -a --exclude='.git' "$SOURCE"/ ./
-          echo "Archivos extraídos:"
-          find . -type f ! -path './.git/*' | sort | wc -l
-      - name: Crear inventario inicial de plugins
+          rsync -a --exclude='.git' --exclude='README.md' --exclude='INSTALL.md' --exclude='CHANGELOG.md' --exclude='DEPENDENCIAS.md' --exclude='PLUGINS-LUCIO-IA.md' --exclude='.github/' "$SOURCE"/ ./
+          test -f package.json
+      - name: Generar inventarios reales de dependencias y plugins
         shell: bash
         run: |
-          {
-            echo "# Inventario de comandos y plugins — LUCIO-IA 1.5.0"
-            echo
-            echo "Este inventario enumera los plugins incluidos en el ZIP extraído. Los comandos disponibles se muestran en los menús del bot y se resuelven según el prefijo configurado."
-            echo
-            if [ -d plugins ]; then
-              find plugins -type f \( -name '*.js' -o -name '*.cjs' \) | sort | while IFS= read -r file; do
-                echo "- `$file`"
-              done
-            else
-              echo "No se encontró una carpeta plugins en la raíz; revisar la estructura extraída."
-            fi
-          } > PLUGINS-LUCIO-IA.md
-      - name: Publicar archivos extraídos
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('fs');
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          let out = '# Dependencias de LUCIO-IA 1.5.0\\n\\nInventario generado desde package.json.\\n';
+          for (const key of ['dependencies','devDependencies','optionalDependencies']) {
+            out += '\\n## ' + key + '\\n\\n';
+            const deps = Object.entries(p[key] || {}).sort(([a],[b]) => a.localeCompare(b));
+            out += deps.length ? deps.map(([name,version]) => '- ' + name + ': ' + version).join('\\n') + '\\n' : 'Sin paquetes declarados.\\n';
+          }
+          out += '\\nInstalación: npm install\\n';
+          fs.writeFileSync('DEPENDENCIAS.md', out);
+          const walk = d => fs.existsSync(d) ? fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e => e.isDirectory()?walk(d+'/'+e.name):(/\\.(js|cjs|mjs)$/.test(e.name)?[d+'/'+e.name]:[])) : [];
+          const files = walk('plugins');
+          fs.writeFileSync('PLUGINS-LUCIO-IA.md', '# Plugins incluidos\\n\\n' + (files.length ? files.map(f=>'- '+f).join('\\n') : 'No se encontró carpeta plugins.') + '\\n');
+          NODE
+      - name: Publicar extracción
         shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then
-            echo "No hay cambios para publicar."
-          else
-            git commit -m "Extraer LUCIO-IA 1.5.0 y publicar plugins"
+          if ! git diff --cached --quiet; then
+            git commit -m "Extraer LUCIO-IA y generar inventarios"
             git push
           fi
