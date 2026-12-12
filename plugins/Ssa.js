@@ -275,16 +275,14 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     fs.writeFileSync(tmpIn, media);
     // Mantener precisión subsegundo: redondear aquí podía cortar el final del audio.
     const duracion = Math.max(0.1, Math.min(MAX_DURATION, Number(seconds) || MAX_DURATION));
-    const fpsFuente = await detectarFpsFuente(tmpIn);
+    // Una sola detección de bordes por video; no se vuelve a analizar en cada perfil.
     const crop = await detectVideoBorders(tmpIn);
 
-    // Resolución fija 512x512. Solo se baja a 24 FPS si 30 FPS no entra en el límite.
-    // Se reduce calidad de codificación antes de sacrificar FPS o resolución.
+    // Codificación rápida por escalones: se evita recodificar hasta 18 veces.
+    // Se conserva 512x512; 30 FPS primero y 24 FPS solo como último recurso.
     const perfiles = [
-      [30, 82, 512], [30, 76, 512], [30, 70, 512], [30, 64, 512],
-      [30, 58, 512], [30, 52, 512], [30, 46, 512], [30, 40, 512], [30, 34, 512],
-      [24, 78, 512], [24, 72, 512], [24, 66, 512], [24, 60, 512],
-      [24, 54, 512], [24, 48, 512], [24, 42, 512], [24, 36, 512], [24, 30, 512]
+      [30, 82, 512], [30, 62, 512], [30, 42, 512],
+      [24, 58, 512], [24, 38, 512]
     ];
     let out = null;
     let ultimoError = null;
@@ -297,10 +295,10 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
         await execFileAsync("ffmpeg", [
           "-y", "-i", tmpIn, "-t", String(duracion),
           "-filter_complex", graph, "-map", "[out]",
-          "-c:v", "libwebp", "-lossless", "0", "-compression_level", "6",
-          "-q:v", String(q), "-loop", "0", "-preset", "picture",
+          "-c:v", "libwebp", "-lossless", "0", "-compression_level", "3",
+          "-q:v", String(q), "-loop", "0", "-preset", "picture", "-threads", "2",
           "-an", "-fps_mode", "passthrough", tmpOut
-        ], { maxBuffer: 1024 * 1024 * 20, timeout: 90000, killSignal: "SIGKILL" });
+        ], { maxBuffer: 1024 * 1024 * 12, timeout: 60000, killSignal: "SIGKILL" });
         const candidate = fs.readFileSync(tmpOut);
         if (candidate.length > mayorTamanoGenerado) mayorTamanoGenerado = candidate.length;
         if (candidate.length && candidate.length <= maxBytes) {
