@@ -4,78 +4,133 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+on_error() {
+  local code=$?
+  echo
+  echo "❌ La instalación se detuvo en la línea ${BASH_LINENO[0]:-desconocida} (código $code)."
+  echo "📄 No se borraron owner.json, sesiones, bases de datos ni archivos del bot."
+  echo "🧾 Copiá desde el primer mensaje que diga npm error o gyp ERR! para identificar la causa."
+  exit "$code"
+}
+trap on_error ERR
+
 if [[ -z "${PREFIX:-}" || ! -d "$PREFIX" || ! -x "$PREFIX/bin/pkg" ]]; then
-  echo "❌ Este instalador es únicamente para Termux."
+  echo "❌ Abrí Termux y ejecutá este instalador desde la carpeta de LUCIO-IA."
   exit 1
 fi
 
-echo "💜 LUCIO-IA 1.5.0 — instalador Termux"
+echo "💜 LUCIO-IA 1.5.0 — instalación Android/Termux"
 echo "📁 Proyecto: $ROOT"
+echo "📱 Arquitectura: $(uname -m)"
 
-echo "📦 Actualizando paquetes de Termux..."
+for file in package.json package-lock.json index.js owner.json; do
+  [[ -s "$file" ]] || { echo "❌ Falta el archivo obligatorio: $file"; exit 1; }
+done
+
+echo
+echo "1/7 — 📦 Actualizando Termux"
 pkg update
 pkg upgrade -y
 
-echo "🧰 Instalando herramientas y bibliotecas del sistema..."
-pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config   cairo pango libpng libjpeg-turbo giflib librsvg
+echo
+echo "2/7 — 🧰 Instalando herramientas y bibliotecas nativas"
+pkg install -y nodejs-lts npm git ffmpeg python make clang pkg-config binutils cairo pango libpng libjpeg-turbo giflib librsvg
 
-for cmd in node npm git ffmpeg python make clang; do
-  command -v "$cmd" >/dev/null 2>&1 || {
-    echo "❌ Falta el comando requerido: $cmd"
-    exit 1
-  }
+for cmd in node npm git ffmpeg ffprobe python make clang pkg-config; do
+  command -v "$cmd" >/dev/null 2>&1 || { echo "❌ No se instaló el comando requerido: $cmd"; exit 1; }
 done
 
+NODE_VERSION="$(node -p 'process.versions.node')"
 NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
-if (( NODE_MAJOR < 20 )); then
-  echo "❌ LUCIO-IA necesita Node.js 20 o superior. Detectado: $(node -v)"
+NODE_MINOR="$(node -p 'Number(process.versions.node.split(".")[1])')"
+if (( NODE_MAJOR < 20 || (NODE_MAJOR == 20 && NODE_MINOR < 9) )); then
+  echo "❌ LUCIO-IA requiere Node.js 20.9 o superior. Detectado: v$NODE_VERSION"
+  echo "   En Termux actualizá con: pkg upgrade -y && pkg install -y nodejs-lts"
   exit 1
 fi
-
-echo "🔎 Node: $(node -v) | npm: $(npm -v) | Arquitectura: $(node -p 'process.arch')"
 if [[ "$(node -p 'process.arch')" != "arm64" ]]; then
-  echo "⚠️ Termux fue preparado para Android ARM64; esta arquitectura no fue validada."
+  echo "❌ Esta instalación está preparada para Android ARM64. Detectado: $(node -p 'process.arch')"
+  exit 1
 fi
-
-# Termux no utiliza el Android NDK tradicional. Node-gyp puede descargar
-# cabeceras oficiales que referencian android_ndk_path sin definirlo.
-# Esta definición evita el error de GYP observado en Termux.
-export GYP_DEFINES="${GYP_DEFINES:+$GYP_DEFINES }android_ndk_path=''"
-# Si el paquete de Node de Termux incluye sus cabeceras parcheadas, preferirlas
-# a las cabeceras oficiales descargadas por node-gyp.
-if [[ -f "$PREFIX/include/node/common.gypi" ]]; then
-  export npm_config_nodedir="$PREFIX"
-  echo "✅ Se usarán las cabeceras locales de Termux: $PREFIX/include/node"
-else
-  echo "⚠️ No se encontraron cabeceras locales; GYP_DEFINES se aplicará como compatibilidad."
-fi
-
-echo "🧹 Comprobando archivos esenciales..."
-for file in package.json package-lock.json index.js owner.json; do
-  [[ -s "$file" ]] || { echo "❌ Falta $file"; exit 1; }
-done
-
-echo "📥 Instalando dependencias exactas desde package-lock.json..."
-npm ci --foreground-scripts
-
-# sharp no publica un binario nativo Android. En Termux ARM64 se solicita
-# el paquete Linux ARM64, una solución reportada para sharp 0.35.x en Termux.
-if ! node --input-type=module -e "await import('sharp')" >/dev/null 2>&1; then
-  SHARP_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/sharp'].version")"
-  echo "🖼️ Preparando sharp para ARM64 desde su distribución Linux..."
-  npm install --no-save --package-lock=false --os=linux --cpu=arm64 "sharp@$SHARP_VERSION"
-fi
-
-echo "🧪 Verificando árbol de dependencias..."
-npm ls --depth=0
-
-echo "🗃️ Probando better-sqlite3..."
-node --input-type=commonjs -e "const Database=require('better-sqlite3');const db=new Database(':memory:');db.prepare('SELECT 1 AS ok').get();db.close();console.log('✅ better-sqlite3 funciona')"
-
-echo "🎨 Comprobando módulos multimedia disponibles..."
-node --input-type=module -e "for (const p of ['canvas','sharp','fluent-ffmpeg']) { try { await import(p); console.log('✅ '+p+' disponible') } catch(e) { console.error('❌ '+p+': '+e.message); process.exitCode=1 } }"
-ffmpeg -version | head -n 1
+echo "✅ Node $(node -v) | npm $(npm -v) | Python $(python --version 2>&1)"
 
 echo
-echo "✅ Instalación y pruebas de dependencias terminadas."
-echo "▶️ Para iniciar LUCIO-IA ejecutá: npm start"
+echo "3/7 — 🔧 Preparando node-gyp para Android (sin Android NDK)"
+# Termux usa Bionic y sus propias cabeceras; no debe compilar como Linux/glibc.
+export GYP_DEFINES="${GYP_DEFINES:+$GYP_DEFINES }android_ndk_path=''"
+mkdir -p "$HOME/.gyp"
+cat > "$HOME/.gyp/include.gypi" <<'GYP'
+{
+  'variables': {
+    'android_ndk_path': ''
+  }
+}
+GYP
+if [[ -s "$PREFIX/include/node/common.gypi" && -d "$PREFIX/include/node" ]]; then
+  export npm_config_nodedir="$PREFIX"
+  echo "✅ Cabeceras nativas de Termux detectadas: $PREFIX/include/node"
+else
+  unset npm_config_nodedir || true
+  echo "⚠️ No están las cabeceras locales; node-gyp usará GYP_DEFINES y la compatibilidad de ~/.gyp."
+fi
+# Forzar compilación desde fuente de los módulos nativos para no intentar usar
+# binarios Linux/glibc que no son compatibles con Android/Bionic.
+export npm_config_build_from_source=true
+
+echo
+echo "4/7 — 🧩 Comprobando bibliotecas de Canvas"
+pkg-config --exists cairo pango || {
+  echo "❌ Termux no encuentra Cairo/Pango mediante pkg-config."
+  echo "   Revisá: pkg install -y cairo pango pkg-config"
+  exit 1
+}
+echo "✅ Cairo $(pkg-config --modversion cairo) | Pango $(pkg-config --modversion pango)"
+
+echo
+echo "5/7 — 📥 Instalando dependencias exactas del proyecto"
+echo "   Se instalarán desde package-lock.json; sharp usa su respaldo WASM en Android."
+npm ci --foreground-scripts --no-audit --no-fund
+
+echo
+echo "6/7 — 🧪 Probando módulos reales (no solo que estén instalados)"
+npm ls --depth=0
+
+node --input-type=commonjs <<'NODE'
+const Database = require('better-sqlite3');
+const db = new Database(':memory:');
+const row = db.prepare('SELECT 42 AS answer').get();
+db.close();
+if (row.answer !== 42) throw new Error('SQLite devolvió un resultado incorrecto');
+console.log('✅ better-sqlite3: crear base, consultar y cerrar');
+NODE
+
+node --input-type=module <<'NODE'
+import { createCanvas } from 'canvas';
+const canvas = createCanvas(8, 8);
+const ctx = canvas.getContext('2d');
+ctx.fillRect(0, 0, 8, 8);
+const png = canvas.toBuffer('image/png');
+if (!png.length) throw new Error('Canvas generó un PNG vacío');
+console.log('✅ canvas: dibujar y exportar PNG');
+
+import sharp from 'sharp';
+const output = await sharp({
+  create: { width: 8, height: 8, channels: 4, background: '#7c3aed' }
+}).png().toBuffer();
+if (!output.length) throw new Error('sharp generó una imagen vacía');
+console.log('✅ sharp: WebAssembly/native y exportación PNG');
+
+await import('@whiskeysockets/baileys');
+console.log('✅ Baileys: importación correcta');
+
+await import('fluent-ffmpeg');
+console.log('✅ fluent-ffmpeg: importación correcta');
+NODE
+
+ffmpeg -hide_banner -version | head -n 1
+ffprobe -hide_banner -version | head -n 1
+
+echo
+echo "7/7 — 🎉 Instalación y pruebas terminadas"
+echo "▶️ Iniciá LUCIO-IA con: npm start"
+echo "🔐 Tus archivos owner.json, sesiones y bases de datos se conservan."
