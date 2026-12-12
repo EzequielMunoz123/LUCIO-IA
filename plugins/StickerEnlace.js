@@ -39,10 +39,15 @@ function findVideo(value, depth = 0) {
 }
 function findAudio(value, depth = 0) {
   if (!value || depth > 8) return "";
-  if (typeof value === "string") return isUrl(value) && /\.(mp3|m4a|aac|ogg|opus|wav)([?#]|$)/i.test(value) ? value : "";
+  // Una URL encontrada dentro de una propiedad audio/music es válida aunque
+  // el proveedor use una URL firmada sin extensión visible.
+  if (typeof value === "string") return isUrl(value) ? value : "";
   if (Array.isArray(value)) { for (const v of value) { const found = findAudio(v, depth + 1); if (found) return found; } return ""; }
   if (typeof value !== "object") return "";
-  const preferred = [value.audio, value.audio_url, value.audioUrl, value.music, value.music_url, value.play, value.media?.audio, value.media?.audio_url, value.media?.music, value.music?.url];
+  for (const key of ["url","download","download_url","src","play","play_url"]) {
+    if (typeof value[key] === "string" && isUrl(value[key])) return value[key];
+  }
+  const preferred = [value.audio, value.audio_url, value.audioUrl, value.music, value.music_url, value.sound, value.media?.audio, value.media?.audio_url, value.media?.music];
   for (const v of preferred) {
     if (typeof v === "string" && isUrl(v)) return v;
     if (v && typeof v === "object") { const found = findAudio(v, depth + 1); if (found) return found; }
