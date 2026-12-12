@@ -19,7 +19,15 @@ pkg install -y nodejs-lts git ffmpeg
 ```
 
 ```bash
+pkg install -y npm
+```
+
+```bash
 pkg install -y python make clang pkg-config
+```
+
+```bash
+pkg install -y pango libcairo libpng libjpeg-turbo giflib librsvg
 ```
 
 ### 2️⃣ Verificar que todo quedó instalado
