@@ -318,7 +318,7 @@ function parseFfmpegDuration(stderr) {
   return Number.isFinite(sec) ? sec : 0;
 }
 
-async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION) {
+async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration = false) {
   const tmpIn = path.join(tempFolder, randomFileName(ext));
   const tmpOut = path.join(tempFolder, randomFileName("ogg"));
   try {
@@ -329,7 +329,9 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION) {
         "-y", "-i", tmpIn,
         "-vn", "-map", "0:a:0",
         "-t", String(maxSeconds),
-        "-af", "aresample=48000:async=1:first_pts=0",
+        "-af", padToDuration
+          ? `aresample=48000:async=1:first_pts=0,apad=whole_dur=${maxSeconds}`
+          : "aresample=48000:async=1:first_pts=0",
         "-c:a", "libopus", "-b:a", "48k", "-vbr", "on",
         "-compression_level", "10", "-ac", "1", "-ar", "48000",
         "-application", "audio", "-avoid_negative_ts", "make_zero",
@@ -350,11 +352,11 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION) {
 // El audio del sticker NO es nota de voz: va como audio normal (ptt: false),
 // igual que los stickers con sonido que manda WhatsApp.
 // maxSeconds = lo que dura el sticker (video animado), así el audio se ajusta a él.
-async function buildAudioMessage(conn, buffer, ext, fallbackSeconds = 0, maxSeconds = MAX_DURATION) {
+async function buildAudioMessage(conn, buffer, ext, fallbackSeconds = 0, maxSeconds = MAX_DURATION, padToDuration = false) {
   const { prepareWAMessageMedia } = await getBaileys();
   // FFmpeg recibe el límite decimal real; no truncar/ redondear la duración.
   const limit = Math.max(0.1, Math.min(MAX_DURATION, Number(maxSeconds) || MAX_DURATION));
-  const { ogg, realSeconds } = await toOggOpus(buffer, ext, limit);
+  const { ogg, realSeconds } = await toOggOpus(buffer, ext, limit, padToDuration);
   // El audio se sube cifrado a WhatsApp y se adjunta al protobuf del sticker.
   const prepared = await prepareWAMessageMedia(
     { audio: ogg, mimetype: "audio/ogg; codecs=opus", ptt: false },
@@ -362,7 +364,7 @@ async function buildAudioMessage(conn, buffer, ext, fallbackSeconds = 0, maxSeco
   );
   const audioMessage = prepared?.audioMessage;
   if (!audioMessage) throw new Error("WhatsApp no aceptó la subida del audio.");
-  const sec = realSeconds > 0 ? realSeconds : fallbackSeconds > 0 ? fallbackSeconds : 5;
+  const sec = padToDuration ? limit : realSeconds > 0 ? realSeconds : fallbackSeconds > 0 ? fallbackSeconds : 5;
   // El campo seconds es entero en el protocolo, pero el archivo Opus conserva
   // la duración decimal completa generada por FFmpeg.
   audioMessage.seconds = Math.max(1, Math.min(Math.ceil(limit), Math.ceil(sec)));
@@ -670,7 +672,7 @@ const handler = async (msg, { conn, text, command, usedPrefix }) => {
     // Imagen/video propio + respondiendo a un audio → directo
     if (visual === own && quot?.kind === "audio") {
       const audioBuf = await downloadMedia(conn, quot);
-      const audioMessage = await buildAudioMessage(conn, audioBuf, audioExt(quot), quot.seconds, visualSeconds);
+      const audioMessage = await buildAudioMessage(conn, audioBuf, audioExt(quot), quot.seconds, visualSeconds, visual.kind === "video");
       await sendAudioSticker(conn, chatId, stickerBuffer, isAnimated, audioMessage, msg);
       clearSession(key);
       return react(conn, msg, "✅");
@@ -679,7 +681,7 @@ const handler = async (msg, { conn, text, command, usedPrefix }) => {
     // Video → usa su propio audio
     if (visual.kind === "video") {
       try {
-        const audioMessage = await buildAudioMessage(conn, visualBuf, "mp4", visual.seconds, visualSeconds);
+        const audioMessage = await buildAudioMessage(conn, visualBuf, "mp4", visual.seconds, visualSeconds, true);
         await sendAudioSticker(conn, chatId, stickerBuffer, true, audioMessage, msg);
         clearSession(key);
         return react(conn, msg, "✅");
