@@ -352,7 +352,7 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration =
 // El audio del sticker NO es nota de voz: va como audio normal (ptt: false),
 // igual que los stickers con sonido que manda WhatsApp.
 // maxSeconds = lo que dura el sticker (video animado), así el audio se ajusta a él.
-async function buildAudioMessage(conn, buffer, ext, fallbackSeconds = 0, maxSeconds = MAX_DURATION, padToDuration = false) {
+export async function buildAudioMessage(conn, buffer, ext, fallbackSeconds = 0, maxSeconds = MAX_DURATION, padToDuration = false) {
   const { prepareWAMessageMedia } = await getBaileys();
   // FFmpeg recibe el límite decimal real; no truncar/ redondear la duración.
   const limit = Math.max(0.1, Math.min(MAX_DURATION, Number(maxSeconds) || MAX_DURATION));
@@ -429,7 +429,7 @@ function firstFrameLength(buf) {
 }
 
 // Duración real de un video (para que el audio dure lo mismo que el sticker).
-async function videoSeconds(buffer, fallback = 0) {
+export async function videoSeconds(buffer, fallback = 0) {
   const tmpIn = path.join(tempFolder, randomFileName("mp4"));
   try {
     fs.writeFileSync(tmpIn, buffer);
@@ -449,7 +449,7 @@ async function videoSeconds(buffer, fallback = 0) {
 // Forma en el cable (la de los stickers con sonido de WhatsApp):
 //   { audioStickerMessage: { message: { stickerMessage: { ...sticker, audioMessage } } },
 //     messageContextInfo: { messageSecret } }
-async function sendAudioSticker(conn, chatId, stickerBuffer, isAnimated, audioMessage, quoted = null) {
+export async function sendAudioSticker(conn, chatId, stickerBuffer, isAnimated, audioMessage, quoted = null) {
   await ensurePatched();
   const { prepareWAMessageMedia, generateMessageIDV2, generateMessageID } = await getBaileys();
   const prepared = await prepareWAMessageMedia(
