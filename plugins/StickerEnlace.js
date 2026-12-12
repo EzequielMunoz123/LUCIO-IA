@@ -19,11 +19,14 @@ const tmp = ext => path.join(os.tmpdir(), "lucio-stk-" + crypto.randomBytes(8).t
 const prefixOf = conn => (conn?.subPrefixes || global.prefixes || ["."])[0] || ".";
 const isUrl = value => { try { return ["http:", "https:"].includes(new URL(value).protocol); } catch { return false; } };
 
-function providerUrl(provider, value) {
-  const host = new URL(value).hostname.toLowerCase();
-  if (provider === "tiktok") return /(^|\.)tiktok\.com$/.test(host);
-  if (provider === "youtube") return /(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(host);
-  return /(^|\.)instagram\.com$|(^|\.)instagr\.am$/.test(host);
+function detectProvider(value) {
+  const host = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
+  if (/(^|\.)tiktok\.com$/.test(host)) return "tiktok";
+  if (/(^|\.)youtube\.com$|(^|\.)youtu\.be$|(^|\.)youtube-nocookie\.com$/.test(host)) return "youtube";
+  if (/(^|\.)instagram\.com$|(^|\.)instagr\.am$/.test(host)) return "instagram";
+  if (/(^|\.)facebook\.com$|(^|\.)fb\.watch$/.test(host)) return "facebook";
+  if (/\.(mp4|m4v|mov|webm)$/i.test(new URL(value).pathname)) return "direct";
+  return "";
 }
 function findVideo(value, depth = 0) {
   if (!value || depth > 8) return "";
@@ -85,14 +88,28 @@ async function instagram(url) {
   return { video, audio: findAudio(data) };
 }
 async function youtube(url) {
-  const r = await axios.post(ORBITX_BASE + "/youtube/resolve", { url, type: "video", quality: "360" }, { timeout: 300000, headers: { apikey: ORBITX_KEY, "Content-Type": "application/json" }, validateStatus: () => true });
+  const r = await axios.post(ORBITX_BASE + "/youtube-mp4/resolve", { url, type: "video", quality: "360" }, { timeout: 90000, headers: { apikey: ORBITX_KEY, "Content-Type": "application/json" }, validateStatus: () => true });
   const data = r.data, ok = data?.status === true || data?.status === "true" || data?.ok === true || data?.success === true;
-  if (!ok) throw new Error(data?.message || data?.error || "La API de YouTube rechazó el enlace.");
-  const result = data.result || data.data || data, media = result.media;
-  const candidates = [media?.direct, media?.dl_download, media?.dl_inline, media?.url, typeof media === "string" ? media : "", result.url, result.download];
+  if (r.status !== 200 || !ok) throw new Error(data?.message || data?.error || "La API de YouTube rechazó el enlace.");
+  const result = data.result || data.data || data, media = result.media || {};
+  const candidates = [media.direct, media.dl_inline, media.dl_download, media.video, media.url, typeof media === "string" ? media : "", result.url, result.download];
   let video = "";
   for (let u of candidates) { if (typeof u !== "string" || !u) continue; if (u.startsWith("/")) u = ORBITX_BASE + u; if (isUrl(u)) { video = u; break; } }
   if (!video) throw new Error("La API de YouTube no devolvió un enlace de video.");
+  return { video, audio: findAudio(data) };
+}
+async function facebook(url) {
+  const r = await axios.post(ORBITX_BASE + "/facebook", { url }, {
+    headers: { "Content-Type": "application/json", apikey: ORBITX_KEY },
+    timeout: 60000, validateStatus: () => true
+  });
+  const data = r.data;
+  if (r.status !== 200 || !(data?.status === true || data?.status === "true")) {
+    throw new Error(data?.message || "La API de Facebook no pudo resolver ese video.");
+  }
+  const result = data.result || data.data || {};
+  const video = findVideo(result);
+  if (!video) throw new Error("Facebook no devolvió un enlace de video descargable.");
   return { video, audio: findAudio(data) };
 }
 async function download(url, file) {
@@ -176,7 +193,7 @@ async function metadata(buffer, msg, provider) {
   try {
     fs.writeFileSync(input,buffer);
     const d=new Date(), stamp=d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-    const fuente=({tiktok:"TikTok",youtube:"YouTube",instagram:"Instagram"})[provider]||"Red social";
+    const fuente=({tiktok:"TikTok",youtube:"YouTube",instagram:"Instagram",facebook:"Facebook",direct:"Enlace directo"})[provider]||"Red social";
     const data={"sticker-pack-id":"lucio-ia-1.5.0-sticker-enlace","sticker-pack-name":"🎬 Lo mandó hacer: "+(msg.pushName||"Usuario"),"sticker-pack-publisher":"🤖 Bot: LUCIO-IA 1.5.0\n👑 Creador: eze.mz\n🌐 Origen: "+fuente+"\n📅 Fecha: "+stamp,emojis:["🎬"]};
     const head=Buffer.from([0x49,0x49,0x2A,0,8,0,0,0,1,0,0x41,0x57,7,0,0,0,0,0,0x16,0,0,0]);
     const json=Buffer.from(JSON.stringify(data)), exif=Buffer.concat([head,json]); exif.writeUIntLE(json.length,14,4);
@@ -187,14 +204,20 @@ async function metadata(buffer, msg, provider) {
   } finally { fs.rmSync(input,{force:true}); fs.rmSync(output,{force:true}); }
 }
 const handler = async (msg,{conn,args=[],command}) => {
-  const cmd=String(command||"").toLowerCase(), provider=({stk:"tiktok",syt:"youtube",sig:"instagram"})[cmd], chat=msg.key.remoteJid, pref=prefixOf(conn);
-  const url=String(args.join(" ")||"").trim().replace(/^<|>$/g,"");
-  if (!url) return conn.sendMessage(chat,{contextInfo:canal(),text:"🎞️ *STICKER ANIMADO DESDE ENLACE*\n\nUsá: *"+pref+cmd+" enlace*\n\n• "+pref+"stk — TikTok\n• "+pref+"syt — YouTube\n• "+pref+"sig — Instagram\n\n⏱️ Máximo: *60 segundos*.\n📐 Formato: *1:1 (512 × 512)*.\n📩 Se envía únicamente el sticker, nunca el video."},{quoted:msg});
-  if (!isUrl(url) || !providerUrl(provider,url)) return conn.sendMessage(chat,{text:"❌ Ese enlace no corresponde a "+provider+"."},{quoted:msg});
+  const chat=msg.key.remoteJid, pref=prefixOf(conn);
+  const url=String(args.join(" ")||"").trim().replace(/^<|>$/g,"").replace(/[),.]+$/,"");
+  if (!url) return conn.sendMessage(chat,{contextInfo:canal(),text:"🎞️ *STICKER ANIMADO DESDE ENLACE*\n\nUsá: *"+pref+"ssl enlace_del_video*\n\nDetecta automáticamente TikTok, YouTube, Instagram y Facebook. También admite enlaces directos a archivos MP4, MOV o WEBM.\n\n⏱️ Máximo: *60 segundos*.\n🔊 Conserva el audio del video y lo sincroniza con el sticker."},{quoted:msg});
+  if (!isUrl(url)) return conn.sendMessage(chat,{text:"❌ Enviá un enlace http/https válido junto con /ssl."},{quoted:msg});
+  const provider=detectProvider(url);
+  if (!provider) return conn.sendMessage(chat,{text:"❌ No reconozco esa plataforma. Probá con TikTok, YouTube, Instagram, Facebook o un enlace directo .mp4/.mov/.webm."},{quoted:msg});
   const input=tmp("mp4"), output=tmp("webp");
   try {
     await conn.sendMessage(chat,{react:{text:"⏳",key:msg.key}}).catch(()=>{});
-    const resolved=provider==="tiktok" ? await tiktok(url) : provider==="youtube" ? await youtube(url) : await instagram(url);
+    const resolved=provider==="tiktok" ? await tiktok(url)
+      : provider==="youtube" ? await youtube(url)
+      : provider==="instagram" ? await instagram(url)
+      : provider==="facebook" ? await facebook(url)
+      : { video: url, audio: "" };
     await download(resolved.video,input);
     const seconds=await duration(input);
     if (seconds < 0.15) throw new Error("El video es demasiado corto.");
@@ -220,8 +243,8 @@ const handler = async (msg,{conn,args=[],command}) => {
     await conn.sendMessage(chat,{react:{text:"❌",key:msg.key}}).catch(()=>{});
   } finally { fs.rmSync(input,{force:true}); fs.rmSync(output,{force:true}); }
 };
-handler.command=["stk","syt","sig"];
-handler.help=["stk <enlace TikTok>","syt <enlace YouTube>","sig <enlace Instagram>"];
+handler.command=["ssl"];
+handler.help=["ssl <enlace de video>"];
 handler.tags=["tools"];
 handler.register=true;
 export default handler;
