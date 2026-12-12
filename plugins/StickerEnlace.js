@@ -25,6 +25,7 @@ function detectProvider(value) {
   if (/(^|\.)youtube\.com$|(^|\.)youtu\.be$|(^|\.)youtube-nocookie\.com$/.test(host)) return "youtube";
   if (/(^|\.)instagram\.com$|(^|\.)instagr\.am$/.test(host)) return "instagram";
   if (/(^|\.)facebook\.com$|(^|\.)fb\.watch$/.test(host)) return "facebook";
+  if (/(^|\.)x\.com$|(^|\.)twitter\.com$/.test(host)) return "twitter";
   if (/\.(mp4|m4v|mov|webm)$/i.test(new URL(value).pathname)) return "direct";
   return "";
 }
@@ -112,6 +113,23 @@ async function facebook(url) {
   if (!video) throw new Error("Facebook no devolvió un enlace de video descargable.");
   return { video, audio: findAudio(data) };
 }
+async function twitter(url) {
+  const r = await axios.post(ORBITX_BASE + "/twitter", { url }, {
+    headers: { apikey: ORBITX_KEY, Authorization: "Bearer " + ORBITX_KEY, "Content-Type": "application/json" },
+    timeout: 60000, validateStatus: () => true
+  });
+  let data = r.data;
+  if (typeof data === "string") { try { data = JSON.parse(data); } catch { throw new Error("Respuesta inválida de X/Twitter."); } }
+  if (r.status !== 200 || !(data?.status === true || data?.status === "true")) {
+    throw new Error(data?.message || data?.error || "La API de X/Twitter no pudo resolver el video.");
+  }
+  const result = data.result || data.data || {};
+  const candidates = [result?.media?.best, ...(Array.isArray(result?.media?.items) ? result.media.items : [])].filter(Boolean);
+  const best = candidates.find(item => String(item.type || "").toLowerCase() === "video") || candidates[0];
+  const video = [best?.url, best?.direct, best?.link, best?.media_url, findVideo(result)].find(v => typeof v === "string" && isUrl(v));
+  if (!video) throw new Error("X/Twitter no devolvió un video descargable.");
+  return { video, audio: findAudio(data) };
+}
 async function download(url, file) {
   const headers = { "User-Agent": "Mozilla/5.0", Accept: "*/*" };
   try { if (new URL(url).host === new URL(ORBITX_BASE).host) headers.apikey = ORBITX_KEY; } catch {}
@@ -193,7 +211,7 @@ async function metadata(buffer, msg, provider) {
   try {
     fs.writeFileSync(input,buffer);
     const d=new Date(), stamp=d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-    const fuente=({tiktok:"TikTok",youtube:"YouTube",instagram:"Instagram",facebook:"Facebook",direct:"Enlace directo"})[provider]||"Red social";
+    const fuente=({tiktok:"TikTok",youtube:"YouTube",instagram:"Instagram",facebook:"Facebook",twitter:"X/Twitter",direct:"Enlace directo"})[provider]||"Red social";
     const data={"sticker-pack-id":"lucio-ia-1.5.0-sticker-enlace","sticker-pack-name":"🎬 Lo mandó hacer: "+(msg.pushName||"Usuario"),"sticker-pack-publisher":"🤖 Bot: LUCIO-IA 1.5.0\n👑 Creador: eze.mz\n🌐 Origen: "+fuente+"\n📅 Fecha: "+stamp,emojis:["🎬"]};
     const head=Buffer.from([0x49,0x49,0x2A,0,8,0,0,0,1,0,0x41,0x57,7,0,0,0,0,0,0x16,0,0,0]);
     const json=Buffer.from(JSON.stringify(data)), exif=Buffer.concat([head,json]); exif.writeUIntLE(json.length,14,4);
@@ -206,7 +224,7 @@ async function metadata(buffer, msg, provider) {
 const handler = async (msg,{conn,args=[],command}) => {
   const chat=msg.key.remoteJid, pref=prefixOf(conn);
   const url=String(args.join(" ")||"").trim().replace(/^<|>$/g,"").replace(/[),.]+$/,"");
-  if (!url) return conn.sendMessage(chat,{contextInfo:canal(),text:"🎞️ *STICKER ANIMADO DESDE ENLACE*\n\nUsá: *"+pref+"ssl enlace_del_video*\n\nDetecta automáticamente TikTok, YouTube, Instagram y Facebook. También admite enlaces directos a archivos MP4, MOV o WEBM.\n\n⏱️ Máximo: *60 segundos*.\n🔊 Conserva el audio del video y lo sincroniza con el sticker."},{quoted:msg});
+  if (!url) return conn.sendMessage(chat,{contextInfo:canal(),text:"🎞️ *STICKER ANIMADO DESDE ENLACE*\n\nUsá: *"+pref+"ssl enlace_del_video*\n\nDetecta automáticamente TikTok, YouTube, Instagram, Facebook y X/Twitter. También admite enlaces directos a archivos MP4, MOV o WEBM.\n\n⏱️ Máximo: *60 segundos*.\n🔊 Conserva el audio del video y lo sincroniza con el sticker."},{quoted:msg});
   if (!isUrl(url)) return conn.sendMessage(chat,{text:"❌ Enviá un enlace http/https válido junto con /ssl."},{quoted:msg});
   const provider=detectProvider(url);
   if (!provider) return conn.sendMessage(chat,{text:"❌ No reconozco esa plataforma. Probá con TikTok, YouTube, Instagram, Facebook o un enlace directo .mp4/.mov/.webm."},{quoted:msg});
@@ -217,6 +235,7 @@ const handler = async (msg,{conn,args=[],command}) => {
       : provider==="youtube" ? await youtube(url)
       : provider==="instagram" ? await instagram(url)
       : provider==="facebook" ? await facebook(url)
+      : provider==="twitter" ? await twitter(url)
       : { video: url, audio: "" };
     await download(resolved.video,input);
     const seconds=await duration(input);
