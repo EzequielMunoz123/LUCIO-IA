@@ -330,8 +330,10 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration =
         "-vn", "-map", "0:a:0",
         "-t", String(maxSeconds),
         "-af", padToDuration
-          ? `aresample=48000:async=1:first_pts=0,apad=whole_dur=${maxSeconds}`
-          : "aresample=48000:async=1:first_pts=0",
+          // Normaliza el inicio de la pista: algunos MP4 traen audio con start_time
+          // distinto al video. Después rellena hasta la duración exacta del sticker.
+          ? `asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0,apad=whole_dur=${maxSeconds},atrim=duration=${maxSeconds},asetpts=N/SR/TB`
+          : "asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0",
         "-c:a", "libopus", "-b:a", "48k", "-vbr", "on",
         "-compression_level", "10", "-ac", "1", "-ar", "48000",
         "-application", "audio", "-avoid_negative_ts", "make_zero",
@@ -342,7 +344,21 @@ async function toOggOpus(buffer, ext, maxSeconds = MAX_DURATION, padToDuration =
     }
     const ogg = fs.readFileSync(tmpOut);
     if (!ogg || ogg.length < 200) throw new Error("NO_AUDIO");
-    return { ogg, realSeconds: parseFfmpegDuration(stderr) };
+    // Verifica el contenedor resultante: no basta con que FFmpeg haya terminado
+    // sin error, porque un stream con timestamps desplazados puede quedar corto.
+    let encodedSeconds = parseFfmpegDuration(stderr);
+    try {
+      const probe = await execFileAsync("ffprobe", [
+        "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", tmpOut
+      ], { maxBuffer: 1024 * 1024, timeout: 30000 });
+      const measured = Number(String(probe.stdout || "").trim());
+      if (Number.isFinite(measured) && measured > 0) encodedSeconds = measured;
+    } catch {}
+    if (padToDuration && encodedSeconds > 0 && encodedSeconds < maxSeconds - 0.25) {
+      throw new Error(`El audio convertido quedó corto (${encodedSeconds.toFixed(2)}s de ${Number(maxSeconds).toFixed(2)}s).`);
+    }
+    return { ogg, realSeconds: encodedSeconds };
   } finally {
     fs.rmSync(tmpIn, { force: true });
     fs.rmSync(tmpOut, { force: true });
