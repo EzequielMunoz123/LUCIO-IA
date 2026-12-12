@@ -197,7 +197,9 @@ async function addExif(webpBuffer, metadata) {
   const img = new webp.Image();
   await img.load(webpBuffer);
   img.exif = exif;
-  return await img.save(null);
+  const finalBuffer = await img.save(null);
+  if (finalBuffer.length > MAX_STICKER_BYTES) throw new Error("El sticker supera el límite de WhatsApp después de agregar los metadatos.");
+  return finalBuffer;
 }
 
 function isWebpAnimated(buf) {
@@ -266,7 +268,7 @@ async function detectarFpsFuente(input) {
   }
 }
 
-export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_STICKER_BYTES) {
+export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_STICKER_BYTES - 24 * 1024) {
   const tmpIn = path.join(tempFolder, randomFileName("mp4"));
   const tmpOut = path.join(tempFolder, randomFileName("webp"));
   try {
