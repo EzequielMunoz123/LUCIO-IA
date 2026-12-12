@@ -1,325 +1,610 @@
-# 📘 Instalación completa de LUCIO-IA 1.5.0
+# 🚀 Instalación completa de LUCIO-IA 1.5.0
 
-¡Bienvenido! 👋 Esta guía te acompaña desde la preparación del dispositivo hasta el primer inicio del bot.
+Esta es la guía para instalar y prender LUCIO-IA desde cero. Seguí el orden y ejecutá **un comando por vez**. No avances si el paso anterior terminó con error.
 
-**Seguí los pasos en orden.** Copiá los comandos de a uno y esperá a que termine cada uno antes de continuar.
-
-> ⚠️ Esta guía corresponde al código que está en este repositorio. No garantiza que todos los proveedores externos o servicios de descarga estén disponibles permanentemente.
+> ✅ La instalación está dividida en dos caminos: **Android con Termux** y **Linux/Debian/Ubuntu/VPS**. Elegí solamente el que corresponda a tu equipo.
+>
+> ⚠️ No existe un comando que garantice cero fallos: la conexión a GitHub, el proveedor del servidor, la arquitectura y las APIs externas también influyen. Esta guía incluye verificaciones y recuperación para los problemas más habituales.
 
 ---
 
-## 🗺️ Antes de empezar
+## 🧭 Antes de empezar
 
-Elegí dónde vas a ejecutar LUCIO-IA:
+Necesitás:
+- 🌐 Internet estable.
+- 💾 Espacio libre para el código, las dependencias, las sesiones y los archivos multimedia.
+- 🔋 En Android, mantener Termux activo durante la instalación.
+- 🔐 Tus propios datos de propietario y claves API, si algún plugin las requiere.
 
-- 📱 **Android:** Termux.
-- 🐧 **Servidor:** Debian, Ubuntu o VPS.
+**Recomendación:** usá Node.js 22 LTS. El proyecto declara Node.js 20 o superior en `package.json`.
 
-Vas a necesitar conexión a Internet y espacio libre para descargar e instalar los paquetes.
+## 📱 A. Android — instalación en Termux
 
-## 1️⃣ Requisitos necesarios
+### A1. Preparar Termux
 
-| Herramienta | Versión / requisito | ¿Para qué sirve? |
-|---|---|---|
-| Node.js | 20 o superior; recomendado 22 LTS | Ejecuta el bot. |
-| npm | Incluido con Node.js | Instala las dependencias. |
-| Git | Versión disponible | Descarga el repositorio y Baileys. |
-| FFmpeg | Versión disponible | Procesa audio, video y stickers. |
-| Python 3 | Versión disponible | Puede compilar módulos nativos. |
-| Make y compilador C/C++ | Según el sistema | Compilan paquetes nativos cuando hace falta. |
-| Yarn Classic | 1.22.22, opcional | Gestor alternativo declarado por el proyecto. |
+Abrí Termux y ejecutá:
 
-## 2️⃣ Preparar Android con Termux
-
-> 📲 Abrí Termux. Ejecutá cada línea por separado.
-
-**Paso 1 — Actualizar los paquetes**
+**1. Actualizar la lista de paquetes**
 
 ```bash
 pkg update
 ```
 
-**Paso 2 — Completar la actualización**
+**2. Actualizar los paquetes instalados**
 
 ```bash
 pkg upgrade -y
 ```
 
-**Paso 3 — Instalar Node.js, Git y herramientas multimedia**
+Si Termux pregunta si querés continuar, confirmá.
+
+**3. Instalar Node.js, Git y FFmpeg**
 
 ```bash
 pkg install -y nodejs-lts git ffmpeg
 ```
 
-**Paso 4 — Instalar herramientas de compilación**
+**4. Instalar herramientas para módulos nativos**
 
 ```bash
-pkg install -y python make clang
+pkg install -y python make clang pkg-config
 ```
 
-**Paso 5 — Comprobar Node.js**
+**5. Comprobar Node.js**
 
 ```bash
 node -v
 ```
 
-**Paso 6 — Comprobar npm**
+Tiene que mostrar v20 o una versión superior.
+
+**6. Comprobar npm**
 
 ```bash
 npm -v
 ```
 
-**Paso 7 — Comprobar Git**
+**7. Comprobar Git**
 
 ```bash
 git --version
 ```
 
-**Paso 8 — Comprobar FFmpeg**
+**8. Comprobar FFmpeg**
 
 ```bash
 ffmpeg -version
 ```
 
-**Paso 9 — Comprobar Python**
+**9. Comprobar Python**
 
 ```bash
 python --version
 ```
 
-✅ Si los comandos muestran sus versiones, seguí con el paso 4.
-
-## 3️⃣ Preparar Linux, Ubuntu, Debian o VPS
-
-> 🖥️ Abrí la terminal del servidor. Si tu proveedor usa otro sistema operativo, adaptá los paquetes a esa distribución.
-
-**Paso 1 — Actualizar la lista de paquetes**
+**10. Comprobar Make**
 
 ```bash
-sudo apt update
+make --version
 ```
 
-**Paso 2 — Instalar herramientas necesarias**
+Si alguno dice `command not found`, volvé al paso de instalación de esa herramienta. No sigas hasta corregirlo.
+
+### A2. Descargar el repositorio
+
+**11. Volver al directorio principal**
 
 ```bash
-sudo apt install -y git ffmpeg python3 make g++ build-essential
+cd ~
 ```
 
-**Paso 3 — Comprobar Git**
-
-```bash
-git --version
-```
-
-**Paso 4 — Comprobar FFmpeg**
-
-```bash
-ffmpeg -version
-```
-
-**Paso 5 — Comprobar Python**
-
-```bash
-python3 --version
-```
-
-**Paso 6 — Instalar Node.js**
-
-Instalá Node.js 20 o superior. Se recomienda Node.js 22 LTS. El método depende de la distribución y del proveedor del VPS.
-
-**Paso 7 — Comprobar Node.js y npm**
-
-```bash
-node -v
-```
-
-```bash
-npm -v
-```
-
-⚠️ Si el hosting no permite instalar paquetes del sistema o dependencias desde GitHub, consultá con el proveedor antes de continuar.
-
-## 4️⃣ Descargar LUCIO-IA
-
-Estos pasos son iguales en Termux y Linux.
-
-**Paso 1 — Clonar el repositorio**
+**12. Descargar LUCIO-IA**
 
 ```bash
 git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
 ```
 
-**Paso 2 — Entrar en la carpeta**
+**13. Entrar en la carpeta**
 
 ```bash
 cd LUCIO-IA
 ```
 
-**Paso 3 — Comprobar que estás en el lugar correcto**
-
-```bash
-ls
-```
-
-Tenés que encontrar el archivo `package.json`. Si no aparece, no continúes: revisá en qué carpeta estás.
-
-## 5️⃣ Instalar las dependencias de Node.js
-
-El proyecto declara Yarn Classic 1.22.22 y el repositorio incluye `package-lock.json`. Para una instalación habitual con npm:
-
-**Paso 1 — Instalar los paquetes**
-
-```bash
-npm install
-```
-
-**Paso 2 — Esperar a que finalice**
-
-No cierres Termux ni la terminal mientras npm instala los paquetes.
-
-**Paso 3 — Revisar el resultado**
-
-Si npm termina sin errores, podés continuar con la configuración.
-
-### 🧶 Alternativa: instalar con Yarn Classic
-
-Usá esta alternativa solamente si elegís Yarn. No mezcles npm y Yarn dentro de la misma instalación.
-
-**Paso A — Instalar Yarn**
-
-```bash
-npm install -g yarn@1.22.22
-```
-
-**Paso B — Instalar los paquetes**
-
-```bash
-yarn install
-```
-
-## 6️⃣ Configurar propietario y servicios externos
-
-🔐 Antes de iniciar el bot:
-
-1. Abrí `owner.json` y revisá el formato de configuración que utiliza esta versión.
-2. Colocá el número autorizado con el formato esperado por el código.
-3. Conservá un solo propietario si esa es la configuración que querés utilizar.
-4. Revisá los plugins que utilizan servicios externos.
-5. Configurá tus propias claves API donde cada plugin las lea.
-6. Guardá una copia privada de los archivos de configuración.
-
-⚠️ **Nunca publiques claves API, tokens, contraseñas, sesiones ni archivos `.env` con credenciales reales.**
-
-Los proveedores externos pueden cambiar sus límites, bloquear solicitudes o dejar de funcionar. Eso no significa necesariamente que la instalación local esté mal.
-
-## 7️⃣ Iniciar el bot
-
-Desde la carpeta que contiene `package.json`, ejecutá:
-
-```bash
-npm start
-```
-
-📲 Seguí las instrucciones que aparezcan en la terminal para vincular WhatsApp.
-
-- No compartas el QR ni el código de vinculación.
-- No compartas la carpeta de sesión.
-- Mantené abierta la terminal mientras quieras que el proceso siga funcionando.
-
-### Otros modos declarados en package.json
-
-| Comando | Uso |
-|---|---|
-| `npm run qr` | Inicia el modo QR. |
-| `npm run code` | Inicia el modo de código. |
-| `npm run dev` | Modo de desarrollo con nodemon. |
-
-## 8️⃣ Actualizar el bot
-
-Antes de actualizar, hacé una copia privada de la configuración, bases de datos y sesión.
-
-**Paso 1 — Entrar en la carpeta**
-
-```bash
-cd LUCIO-IA
-```
-
-**Paso 2 — Descargar los cambios**
-
-```bash
-git pull
-```
-
-**Paso 3 — Actualizar dependencias**
-
-```bash
-npm install
-```
-
-**Paso 4 — Iniciar**
-
-```bash
-npm start
-```
-
-⚠️ No copies la carpeta `node_modules` de Android a Linux, Windows o viceversa. Instalá las dependencias en el mismo sistema donde se ejecutará el bot.
-
-## 9️⃣ Solución de problemas
-
-| Mensaje o problema | Qué revisar |
-|---|---|
-| `node: command not found` | Node.js no está instalado o no está en PATH. |
-| `npm: command not found` | Revisá la instalación de Node.js y npm. |
-| Error al descargar Baileys | Git, conexión a GitHub y restricciones del hosting. |
-| Error de compilación de `better-sqlite3` | Node.js, Python, Make y compilador C/C++. |
-| Error de compilación de `canvas` | Bibliotecas Cairo, Pango, JPEG, GIF, librsvg y compilador. |
-| `ffmpeg: command not found` | Instalá FFmpeg y verificá PATH. |
-| Error de API o descarga | Revisá la clave, límites, proveedor y conexión. |
-| WhatsApp no se vincula | Revisá el log, la red y la compatibilidad de Baileys. |
-| Un comando no responde | Revisá que el plugin exista, se cargue y uses el prefijo configurado. |
-
-### 🔎 Comandos útiles para revisar el entorno
-
-**Ver Node.js**
-
-```bash
-node -v
-```
-
-**Ver npm**
-
-```bash
-npm -v
-```
-
-**Ver FFmpeg**
-
-```bash
-ffmpeg -version
-```
-
-**Verificar que estás en la carpeta del bot**
+**14. Confirmar que estás en el proyecto**
 
 ```bash
 ls package.json
 ```
 
-## 🔟 Seguridad y copias de respaldo
+Si no aparece `package.json`, estás en otra carpeta. No ejecutes la instalación hasta ubicarte correctamente.
 
-Antes de modificar o actualizar:
+### A3. Instalar todas las dependencias
 
-- 💾 Respaldá la configuración y las bases de datos.
-- 🔒 Protegé la sesión de WhatsApp.
-- 🗝️ No publiques API keys ni contraseñas.
-- 🚫 No compartas códigos QR ni códigos de vinculación.
-- 👤 Revisá quién tiene acceso al servidor y al repositorio.
+**15. Confirmar la versión de Node.js dentro del proyecto**
+
+```bash
+node -v
+```
+
+**16. Instalar dependencias usando el archivo de bloqueo**
+
+```bash
+npm ci
+```
+
+Este comando instala las versiones fijadas en `package-lock.json`. Puede tardar varios minutos. No cierres Termux.
+
+**17. Si npm ci informa que el package-lock está desactualizado o no coincide**
+
+Usá este comando como alternativa:
+
+```bash
+npm install
+```
+
+No ejecutes `npm ci` y `npm install` repetidamente sin leer el error. Si falla la descarga de Baileys, revisá la sección de errores antes de reintentar.
+
+**18. Comprobar que npm reconoce las dependencias**
+
+```bash
+npm ls --depth=0
+```
+
+Si aparecen paquetes como `UNMET DEPENDENCY` o `invalid`, la instalación no quedó completa.
+
+### A4. Preparar la configuración
+
+**19. Revisar que exista el archivo del propietario**
+
+```bash
+ls owner.json
+```
+
+El archivo de esta versión contiene el número autorizado en formato de lista JSON. Conservá el formato original y no compartas públicamente ese archivo.
+
+**20. Revisar los archivos principales**
+
+```bash
+ls index.js package.json config.js
+```
+
+**21. Crear un respaldo privado antes de editar configuración**
+
+```bash
+mkdir -p respaldo-lucio
+```
+
+```bash
+cp owner.json respaldo-lucio/owner.json
+```
+
+Si el bot ya tiene bases de datos, sesión o archivos de configuración propios, respaldalos también. No publiques el respaldo.
+
+**22. Revisar si el proyecto usa un archivo .env**
+
+```bash
+ls -a
+```
+
+Si existe un archivo de ejemplo de variables, usalo como referencia. No inventes nombres de variables: cada plugin puede leer claves distintas. Agregá únicamente las claves que correspondan a los servicios que realmente vas a utilizar.
+
+⚠️ Nunca pegues tokens, claves API ni contraseñas en un repositorio público.
+
+### A5. Primer inicio
+
+**23. Iniciar LUCIO-IA**
+
+```bash
+npm start
+```
+
+Esperá a que la terminal muestre el método de vinculación. Seguí la indicación del propio bot para QR o código.
+
+**24. Vincular WhatsApp**
+
+- Escaneá el QR desde WhatsApp en el teléfono principal, o ingresá el código si el programa ofrece ese método.
+- No compartas el QR ni el código.
+- No borres la carpeta de sesión si querés conservar la vinculación.
+- Mantené Termux abierto para que el bot siga ejecutándose.
+
+<details>
+<summary><strong>🔁 Otros modos de inicio declarados en package.json</strong></summary>
+
+**Modo QR**
+
+```bash
+npm run qr
+```
+
+**Modo código**
+
+```bash
+npm run code
+```
+
+**Modo desarrollo (nodemon)**
+
+```bash
+npm run dev
+```
+
+Usá estos modos solo si necesitás seleccionar ese método o trabajar en desarrollo. Para el inicio habitual, usá `npm start`.
+
+</details>
+
+---
+
+## 🖥️ B. Linux — Debian, Ubuntu o VPS
+
+> Esta sección es para servidores con sistema basado en Debian/Ubuntu y acceso a sudo. En paneles de hosting administrados, algunos comandos pueden estar bloqueados.
+
+### B1. Actualizar e instalar herramientas del sistema
+
+**1. Actualizar paquetes**
+
+```bash
+sudo apt update
+```
+
+**2. Instalar Git, curl, FFmpeg y compiladores**
+
+```bash
+sudo apt install -y git curl ffmpeg python3 make g++ build-essential pkg-config
+```
+
+**3. Instalar bibliotecas utilizadas por canvas**
+
+```bash
+sudo apt install -y libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
+```
+
+**4. Comprobar Git**
+
+```bash
+git --version
+```
+
+**5. Comprobar FFmpeg**
+
+```bash
+ffmpeg -version
+```
+
+**6. Comprobar Python**
+
+```bash
+python3 --version
+```
+
+**7. Comprobar Make**
+
+```bash
+make --version
+```
+
+### B2. Instalar Node.js 22
+
+El paquete Node.js de algunas versiones antiguas de Debian/Ubuntu puede ser demasiado viejo. Para instalar Node.js 22 desde NodeSource:
+
+**8. Descargar y ejecutar el configurador de NodeSource**
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+```
+
+**9. Instalar Node.js**
+
+```bash
+sudo apt install -y nodejs
+```
+
+**10. Comprobar Node.js**
+
+```bash
+node -v
+```
+
+Tiene que mostrar v22.x.
+
+**11. Comprobar npm**
+
+```bash
+npm -v
+```
+
+### B3. Descargar el bot
+
+**12. Ir al directorio principal**
+
+```bash
+cd ~
+```
+
+**13. Clonar el repositorio**
+
+```bash
+git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
+```
+
+**14. Entrar en la carpeta**
+
+```bash
+cd LUCIO-IA
+```
+
+**15. Comprobar package.json**
+
+```bash
+ls package.json
+```
+
+### B4. Instalar dependencias
+
+**16. Instalar usando package-lock.json**
+
+```bash
+npm ci
+```
+
+**17. Revisar el árbol de dependencias**
+
+```bash
+npm ls --depth=0
+```
+
+Si `npm ci` indica que el lockfile no coincide con package.json, probá una sola vez:
+
+```bash
+npm install
+```
+
+Si el proveedor bloquea GitHub o compilación de módulos nativos, necesitás que habilite esas operaciones; no hay un comando local que pueda saltar esa restricción del hosting.
+
+### B5. Configurar e iniciar
+
+**18. Verificar el archivo de propietario**
+
+```bash
+ls owner.json
+```
+
+**19. Crear una copia privada**
+
+```bash
+mkdir -p respaldo-lucio
+```
+
+```bash
+cp owner.json respaldo-lucio/owner.json
+```
+
+**20. Iniciar el bot**
+
+```bash
+npm start
+```
+
+Vinculá WhatsApp siguiendo la salida de la terminal. No cierres la sesión ni compartas las credenciales.
+
+---
+
+## 🧯 C. Soluciones a errores frecuentes
+
+### 1. `node: command not found` o versión menor a 20
+
+Node.js no está instalado o la terminal está usando una versión antigua.
+
+**Termux:**
+
+```bash
+pkg install -y nodejs-lts
+```
+
+**Debian/Ubuntu:** repetí la instalación de Node.js 22 de la sección B2. Después comprobá:
+
+```bash
+node -v
+```
+
+### 2. `npm: command not found`
+
+Revisá que Node.js esté instalado correctamente:
+
+```bash
+node -v
+```
+
+```bash
+npm -v
+```
+
+Si Node existe pero npm no, repará la instalación de Node.js desde el gestor de paquetes de tu sistema.
+
+### 3. Baileys falla al descargarse / `EALLOWGIT` / error Git
+
+Baileys está declarado desde GitHub: `github:russellxz/ultra-baileys`. Necesitás Git y acceso a GitHub.
+
+**Comprobar Git:**
+
+```bash
+git --version
+```
+
+**Comprobar acceso al repositorio:**
+
+```bash
+git ls-remote https://github.com/russellxz/ultra-baileys.git HEAD
+```
+
+Si el comando no devuelve una referencia, revisá Internet, DNS, permisos o restricciones del proveedor. Si aparece específicamente `EALLOWGIT`, guardá el error completo y revisá la versión/configuración de npm; no cambies la URL de Baileys ni instales una copia desconocida.
+
+### 4. `better-sqlite3` / `Could not locate the bindings file` / ABI mismatch
+
+Suele ocurrir cuando se cambia Node.js o se reutiliza `node_modules` compilado con otra versión o arquitectura.
+
+**1. Comprobar Node.js:**
+
+```bash
+node -v
+```
+
+**2. Reinstalar el módulo en el mismo equipo y con ese Node.js:**
+
+```bash
+npm rebuild better-sqlite3
+```
+
+**3. Si continúa, reinstalar dependencias desde el lockfile:**
+
+```bash
+rm -rf node_modules
+```
+
+```bash
+npm ci
+```
+
+⚠️ No copies `node_modules` entre Android, Linux, Windows ni entre versiones diferentes de Node.js.
+
+### 5. Error al compilar `canvas`
+
+En Debian/Ubuntu instalá las bibliotecas del sistema de la sección B1 y luego:
+
+```bash
+npm rebuild canvas
+```
+
+En Termux, la disponibilidad de las bibliotecas nativas depende de los paquetes de esa versión de Termux. Si la compilación falla, conservá el log completo: no todas las versiones de canvas tienen soporte binario para todas las arquitecturas Android.
+
+### 6. `ffmpeg: command not found`
+
+**Termux:**
+
+```bash
+pkg install -y ffmpeg
+```
+
+**Debian/Ubuntu:**
+
+```bash
+sudo apt install -y ffmpeg
+```
+
+**Comprobar:**
+
+```bash
+ffmpeg -version
+```
+
+### 7. `chalk`, `axios` u otro módulo no encontrado
+
+Estás ejecutando el bot sin completar la instalación o desde otra carpeta.
+
+**1. Entrar en el proyecto:**
+
+```bash
+cd ~/LUCIO-IA
+```
+
+**2. Instalar dependencias:**
+
+```bash
+npm ci
+```
+
+**3. Revisar el paquete indicado:**
+
+```bash
+npm ls chalk
+```
+
+Cambiá `chalk` por el nombre del paquete que mencione el error.
+
+### 8. `npm ci` informa que package-lock y package.json no coinciden
+
+Usá:
+
+```bash
+npm install
+```
+
+Luego guardá los cambios del lockfile si estás manteniendo una copia propia del proyecto. No borres package-lock sin entender qué diferencia encontró npm.
+
+### 9. Error de API, descarga o servicio externo
+
+La instalación puede estar bien y el proveedor externo no responder.
+
+1. Revisá si el plugin requiere una API key.
+2. Comprobá que la clave corresponda a ese servicio.
+3. Revisá límites, saldo, cuota y permisos de la API.
+4. Comprobá Internet y DNS.
+5. No publiques la clave ni pegues tokens en capturas.
+
+### 10. WhatsApp no vincula o se desconecta
+
+1. Revisá el error completo que imprime la terminal.
+2. Comprobá que el dispositivo tenga Internet estable.
+3. No compartas el QR ni el código.
+4. No borres la sesión como primera medida.
+5. Si la sesión quedó inválida, hacé primero una copia privada y seguí el procedimiento de recuperación de sesión de esta versión.
+
+### 11. El bot inicia, pero un comando no responde
+
+1. Confirmá el prefijo activo.
+2. Verificá que el plugin exista en `plugins/` o en su subcarpeta.
+3. Revisá si el plugin se carga sin errores al iniciar.
+4. Comprobá permisos: algunos comandos son solo para propietario o administradores.
+5. Revisá el log al enviar el comando.
+
+### 12. El servidor se apaga cuando cerrás la terminal
+
+El proceso está ligado a la sesión de terminal. En un VPS usá el administrador de procesos recomendado por tu proveedor (por ejemplo, systemd o PM2, si está permitido). No instales un gestor adicional sin configurar correctamente el reinicio y los logs.
+
+---
+
+## 🔄 D. Actualizar una instalación existente
+
+Antes de actualizar, respaldá la sesión, configuración y bases de datos.
+
+**1. Entrar en la carpeta**
+
+```bash
+cd ~/LUCIO-IA
+```
+
+**2. Descargar cambios**
+
+```bash
+git pull
+```
+
+**3. Actualizar dependencias**
+
+```bash
+npm install
+```
+
+**4. Iniciar**
+
+```bash
+npm start
+```
+
+No borres `owner.json`, archivos de API, bases de datos o sesión para intentar solucionar un error sin identificar primero qué archivo está fallando.
+
+## 📚 E. Documentación complementaria
+
+- [🏠 Página principal](./README.md)
+- [🧩 Dependencias completas](./DEPENDENCIAS.md)
+- [🧰 Inventario de plugins](./PLUGINS-LUCIO-IA.md)
+- [⌨️ Comandos en orden](./GUIA-COMANDOS.md)
 
 ---
 
 <div align="center">
 
-**💜 LUCIO-IA 1.5.0 · Instalación paso a paso**
+**💜 LUCIO-IA 1.5.0**
 
-*Si seguís el orden de esta guía, vas a poder identificar en qué paso aparece cualquier error.*
+*Prepará · Instalá · Configurá · Vinculá · Iniciá*
 
 </div>
