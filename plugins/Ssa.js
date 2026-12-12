@@ -332,7 +332,7 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
       throw new Error(`El WebP supera el límite de WhatsApp incluso después de la compresión progresiva. Menor tamaño: ${Math.ceil(menorTamano / 1024)} KB; objetivo: ${Math.ceil(maxBytes / 1024)} KB. Mejor intento: ${mejor.size}px, ${mejor.fps} FPS, calidad ${mejor.q}. Se conservó la duración de ${duracion.toFixed(2)}s.`);
     }
     const detalle = ultimoError
-      ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").trim().slice(-1800)
+      ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\s+/g, " ").trim().slice(-1800)
       : "FFmpeg no produjo un archivo.";
     throw new Error(`Falló la conversión WebP: ${detalle}`);
   } finally {
