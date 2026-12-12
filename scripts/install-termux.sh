@@ -58,6 +58,14 @@ done
 echo "📥 Instalando dependencias exactas desde package-lock.json..."
 npm ci --foreground-scripts
 
+# sharp no publica un binario nativo Android. En Termux ARM64 se solicita
+# el paquete Linux ARM64, una solución reportada para sharp 0.35.x en Termux.
+if ! node --input-type=module -e "await import('sharp')" >/dev/null 2>&1; then
+  SHARP_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/sharp'].version")"
+  echo "🖼️ Preparando sharp para ARM64 desde su distribución Linux..."
+  npm install --no-save --package-lock=false --os=linux --cpu=arm64 "sharp@$SHARP_VERSION"
+fi
+
 echo "🧪 Verificando árbol de dependencias..."
 npm ls --depth=0
 
