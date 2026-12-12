@@ -177,7 +177,7 @@ Si el hosting bloquea dependencias Git, la instalación puede fallar aunque npm 
 
 ### better-sqlite3
 
-Es un módulo nativo. Si no existe un binario compatible, puede necesitar Node.js, Python, Make y compilador C/C++.
+Es un módulo nativo. En Termux no siempre hay binarios precompilados para Android ARM64. El instalador `scripts/install-termux.sh` define `GYP_DEFINES="android_ndk_path=''"` y prioriza las cabeceras locales de Termux cuando están instaladas. Si falla después de corregir ese punto, guardá el primer error nuevo: puede ser un problema diferente del compilador o de SQLite.
 
 ### canvas
 
@@ -220,3 +220,8 @@ No publiques ni compartas:
 *Cada paquete cumple una función. Si algo falla, identificá primero qué dependencia está relacionada.*
 
 </div>
+
+
+## 🧪 Verificación automática
+
+El workflow `.github/workflows/verificar.yml` instala el proyecto en Ubuntu, valida `npm ls`, prueba `better-sqlite3`, importa canvas/sharp/FFmpeg y ejecuta `node --check` sobre los archivos JavaScript. Esta prueba cubre Linux; no simula un teléfono Android ni la vinculación real de WhatsApp.
