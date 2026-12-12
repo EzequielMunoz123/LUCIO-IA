@@ -37,11 +37,30 @@ function findVideo(value, depth = 0) {
   }
   return "";
 }
+function findAudio(value, depth = 0) {
+  if (!value || depth > 8) return "";
+  if (typeof value === "string") return isUrl(value) && /\.(mp3|m4a|aac|ogg|opus|wav)([?#]|$)/i.test(value) ? value : "";
+  if (Array.isArray(value)) { for (const v of value) { const found = findAudio(v, depth + 1); if (found) return found; } return ""; }
+  if (typeof value !== "object") return "";
+  const preferred = [value.audio, value.audio_url, value.audioUrl, value.music, value.music_url, value.play, value.media?.audio, value.media?.audio_url, value.media?.music, value.music?.url];
+  for (const v of preferred) {
+    if (typeof v === "string" && isUrl(v)) return v;
+    if (v && typeof v === "object") { const found = findAudio(v, depth + 1); if (found) return found; }
+  }
+  for (const [key, v] of Object.entries(value)) {
+    if (/video|image|thumb|cover|avatar|profile/i.test(key)) continue;
+    if (/audio|music|sound/i.test(key)) {
+      const found = findAudio(v, depth + 1);
+      if (found) return found;
+    }
+  }
+  return "";
+}
 async function tiktok(url) {
   const r = await axios.post(ORBITX_BASE + "/tiktok", { url }, { headers: { apikey: ORBITX_KEY, Authorization: "Bearer " + ORBITX_KEY, "Content-Type": "application/json" }, timeout: 90000, validateStatus: () => true });
-  const video = r.data?.result?.media?.video;
-  if (r.status !== 200 || r.data?.status !== true || !isUrl(video)) throw new Error(r.data?.message || "La API de TikTok no devolvió un video.");
-  return video;
+  const data = r.data, video = data?.result?.media?.video || findVideo(data);
+  if (r.status !== 200 || data?.status !== true || !isUrl(video)) throw new Error(data?.message || "La API de TikTok no devolvió un video.");
+  return { video, audio: findAudio(data) };
 }
 async function instagram(url) {
   const r = await axios.get(NEOXR_BASE + "/ig", { params: { url, apikey: NEOXR_KEY }, timeout: 90000, headers: { "User-Agent": "Mozilla/5.0" }, validateStatus: () => true });
@@ -51,7 +70,7 @@ async function instagram(url) {
   if (!ok) throw new Error(data?.message || data?.error || "La API de Instagram rechazó el enlace.");
   const video = findVideo(data);
   if (!video) throw new Error("No encontré un video en esa publicación de Instagram.");
-  return video;
+  return { video, audio: findAudio(data) };
 }
 async function youtube(url) {
   const r = await axios.post(ORBITX_BASE + "/youtube/resolve", { url, type: "video", quality: "360" }, { timeout: 300000, headers: { apikey: ORBITX_KEY, "Content-Type": "application/json" }, validateStatus: () => true });
@@ -59,8 +78,10 @@ async function youtube(url) {
   if (!ok) throw new Error(data?.message || data?.error || "La API de YouTube rechazó el enlace.");
   const result = data.result || data.data || data, media = result.media;
   const candidates = [media?.direct, media?.dl_download, media?.dl_inline, media?.url, typeof media === "string" ? media : "", result.url, result.download];
-  for (let u of candidates) { if (typeof u !== "string" || !u) continue; if (u.startsWith("/")) u = ORBITX_BASE + u; if (isUrl(u)) return u; }
-  throw new Error("La API de YouTube no devolvió un enlace de video.");
+  let video = "";
+  for (let u of candidates) { if (typeof u !== "string" || !u) continue; if (u.startsWith("/")) u = ORBITX_BASE + u; if (isUrl(u)) { video = u; break; } }
+  if (!video) throw new Error("La API de YouTube no devolvió un enlace de video.");
+  return { video, audio: findAudio(data) };
 }
 async function download(url, file) {
   const headers = { "User-Agent": "Mozilla/5.0", Accept: "*/*" };
@@ -76,6 +97,28 @@ async function duration(file) {
   const n = Number(String(stdout).trim());
   if (!Number.isFinite(n) || n <= 0) throw new Error("No pude leer la duración del video.");
   return n;
+}
+async function hasAudio(file) {
+  const { stdout } = await exec("ffprobe", ["-v","error","-select_streams","a:0","-show_entries","stream=index","-of","csv=p=0",file], { timeout: 30000 });
+  return Boolean(String(stdout || "").trim());
+}
+async function attachSeparateAudio(videoFile, audioUrl, seconds) {
+  const audioFile = tmp("audio");
+  const muxedFile = tmp("mp4");
+  try {
+    await download(audioUrl, audioFile);
+    await exec("ffmpeg", [
+      "-y","-i",videoFile,"-i",audioFile,
+      "-map","0:v:0","-map","1:a:0","-c:v","copy","-af",
+      `asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0,apad=whole_dur=${seconds},atrim=duration=${seconds},asetpts=N/SR/TB`,
+      "-c:a","aac","-b:a","128k","-t",String(seconds),"-movflags","+faststart",muxedFile
+    ], { timeout: 180000, maxBuffer: 1024 * 1024 * 10 });
+    if (!fs.existsSync(muxedFile) || fs.statSync(muxedFile).size < 1024) throw new Error("No pude unir el audio separado al video.");
+    fs.renameSync(muxedFile, videoFile);
+  } finally {
+    fs.rmSync(audioFile,{force:true});
+    fs.rmSync(muxedFile,{force:true});
+  }
 }
 async function metadata(buffer, msg, provider) {
   const input=tmp("webp"), output=tmp("webp");
@@ -100,10 +143,15 @@ const handler = async (msg,{conn,args=[],command}) => {
   const input=tmp("mp4"), output=tmp("webp");
   try {
     await conn.sendMessage(chat,{react:{text:"⏳",key:msg.key}}).catch(()=>{});
-    const remote=provider==="tiktok" ? await tiktok(url) : provider==="youtube" ? await youtube(url) : await instagram(url);
-    await download(remote,input);
+    const resolved=provider==="tiktok" ? await tiktok(url) : provider==="youtube" ? await youtube(url) : await instagram(url);
+    await download(resolved.video,input);
     const seconds=await duration(input);
     if (seconds < 0.15) throw new Error("El video es demasiado corto.");
+    if (!(await hasAudio(input))) {
+      if (!resolved.audio) throw new Error("La API entregó el video sin pista de audio y tampoco devolvió una URL de audio separada. No voy a enviar un sticker mudo.");
+      await attachSeparateAudio(input,resolved.audio,Math.min(MAX_SECONDS,seconds));
+      if (!(await hasAudio(input))) throw new Error("No se pudo verificar la pista de audio después de unirla.");
+    }
     const media=fs.readFileSync(input);
     const clipSeconds=Math.min(MAX_SECONDS,seconds);
     const raw=await videoToWebp(media,clipSeconds,MAX_BYTES-24*1024);
