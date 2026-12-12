@@ -276,25 +276,21 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     const fpsFuente = await detectarFpsFuente(tmpIn);
     const crop = await detectVideoBorders(tmpIn);
 
-    // Priorizar movimiento fluido: agotar perfiles de 30 FPS antes de pasar a 24.
-    // Primero bajar calidad; después resolución. Nunca caer automáticamente a 20/15/10 FPS.
+    // Resolución fija 512x512. Solo se baja a 24 FPS si 30 FPS no entra en el límite.
+    // Se reduce calidad de codificación antes de sacrificar FPS o resolución.
     const perfiles = [
-      [30, 78, 512], [30, 72, 512], [30, 66, 512], [30, 60, 512], [30, 54, 512], [30, 48, 512],
-      [30, 66, 448], [30, 58, 448], [30, 50, 448], [30, 44, 448],
-      [30, 58, 384], [30, 50, 384], [30, 44, 384], [30, 38, 384],
-      [30, 50, 320], [30, 44, 320],
-      [24, 62, 512], [24, 56, 512], [24, 50, 512], [24, 44, 512],
-      [24, 54, 448], [24, 48, 448], [24, 42, 448],
-      [24, 46, 384], [24, 40, 384], [24, 36, 320]
+      [30, 82, 512], [30, 76, 512], [30, 70, 512], [30, 64, 512],
+      [30, 58, 512], [30, 52, 512], [30, 46, 512], [30, 40, 512], [30, 34, 512],
+      [24, 78, 512], [24, 72, 512], [24, 66, 512], [24, 60, 512],
+      [24, 54, 512], [24, 48, 512], [24, 42, 512], [24, 36, 512], [24, 30, 512]
     ];
-
     let out = null;
     let ultimoError = null;
     let perfilElegido = null;
     for (const [fps, q, size] of perfiles) {
       try {
         fs.rmSync(tmpOut, { force: true });
-        const graph = squareFilter(size, crop, fps);
+        const graph = squareFilter(512, crop, fps);
         await execFileAsync("ffmpeg", [
           "-y", "-i", tmpIn, "-t", String(duracion),
           "-filter_complex", graph, "-map", "[out]",
