@@ -99,7 +99,7 @@ async function download(url, file) {
   if (!fs.existsSync(file) || fs.statSync(file).size < 1024) throw new Error("El video descargado está vacío.");
 }
 async function duration(file) {
-  const { stdout } = await exec("ffprobe", ["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",file], { timeout: 30000 });
+  const { stdout } = await exec("ffprobe", ["-v","error","-show_entries","stream=duration","-of","default=noprint_wrappers=1:nokey=1",file], { timeout: 30000 });
   const n = Number(String(stdout).trim());
   if (!Number.isFinite(n) || n <= 0) throw new Error("No pude leer la duración del video.");
   return n;
