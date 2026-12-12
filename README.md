@@ -1,30 +1,57 @@
 # LUCIO-IA 1.5.0
 
-Bot de WhatsApp basado en Node.js y Baileys. Esta distribución está preparada para configurar una instalación propia.
+Bot de WhatsApp desarrollado con Node.js, Baileys y arquitectura de plugins.
 
-## Requisitos
+## Instalación rápida
 
-- Node.js 20 o superior.
-- npm o Yarn.
-- FFmpeg instalado y disponible en `PATH` para las funciones multimedia que lo requieren.
+### Requisitos
+- Node.js 22 LTS y npm.
+- Git para clonar el repositorio.
+- FFmpeg para funciones de audio, video, stickers y multimedia.
+- Python 3, make y compilador C/C++ para módulos nativos que deban compilarse.
 
-## Instalación
+### Descargar
+    git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
+    cd LUCIO-IA
 
-1. Cloná este repositorio o descargá el ZIP.
-2. Copiá `.env.example` a `.env` y completá únicamente credenciales propias y vigentes de los proveedores que vayas a utilizar.
-3. Editá `owner.json` y agregá tu número de WhatsApp en formato internacional, solo dígitos y sin `+`. El archivo se publica vacío para no exponer el número del mantenedor.
-4. Instalá dependencias con `npm install` (o `yarn install`).
-5. Iniciá con `npm start`. Para vincular WhatsApp, seguí las instrucciones que muestra la terminal.
+### Instalar herramientas del sistema
 
-## Configuración y seguridad
+Debian / Ubuntu / VPS:
+    sudo apt update
+    sudo apt install -y git ffmpeg python3 make g++ build-essential
 
-- No publiques `.env`, sesiones de WhatsApp, bases de datos reales, tokens ni claves privadas.
-- `owner.json` debe contener únicamente los números autorizados por quien administra esa instalación.
-- Algunas funciones dependen de servicios externos configurados en el código o en `.env`; su disponibilidad, límites y claves dependen de cada proveedor.
-- El paquete conserva la integración Baileys especificada en `package.json`; no reemplaces esa dependencia sin probar la compatibilidad.
+Termux:
+    pkg update && pkg upgrade -y
+    pkg install -y nodejs-lts git ffmpeg python make clang
 
-## Identidad
+Comprobá las herramientas:
+    node -v
+    npm -v
+    git --version
+    ffmpeg -version
 
-Nombre del proyecto: **LUCIO-IA**. Autor/mantenedor del paquete: **eze.mz**.
+### Instalar dependencias de LUCIO-IA
+Desde la carpeta donde está package.json:
+    npm install
 
-La imagen de `/parejas` ahora se carga desde `media/parejas-lucio-ia.png`; no depende de la imagen remota anterior.
+Este comando instala los paquetes y versiones declarados por el proyecto. Revisá DEPENDENCIAS.md para consultar el inventario exacto generado desde package.json. No cambies Baileys ni módulos nativos por versiones arbitrarias.
+
+### Configurar e iniciar
+1. Configurá el propietario en el archivo de configuración incluido, respetando el formato de número que espera esta versión.
+2. Configurá tus propias API keys y servicios externos en el mecanismo de configuración que utilicen los plugins.
+3. No publiques sesiones, tokens, claves API, bases de datos privadas ni archivos .env con credenciales reales.
+4. Iniciá el bot:
+
+    npm start
+
+Seguí las instrucciones de la terminal para vincular WhatsApp. Mantené privada la carpeta de sesión.
+
+## Documentación
+- INSTALL.md: instalación detallada en Termux, Linux y VPS, configuración y solución de problemas.
+- DEPENDENCIAS.md: paquetes exactos declarados en package.json.
+- PLUGINS-LUCIO-IA.md: inventario de plugins extraídos.
+
+LUCIO-IA funciona mediante plugins. Los comandos disponibles dependen de los plugins cargados y se ejecutan con el prefijo configurado en tu instalación. Algunas funciones dependen de proveedores externos y sus API.
+
+Proyecto: LUCIO-IA
+Mantenedor: eze.mz
