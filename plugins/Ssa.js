@@ -275,49 +275,63 @@ export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_
     fs.writeFileSync(tmpIn, media);
     const duracion = Math.max(0.1, Math.min(MAX_DURATION, Number(seconds) || MAX_DURATION));
 
-    // Método clásico rápido: filtro simple (-vf), sin fondo/overlay.
-    // Se estima una calidad inicial según duración y se hacen como máximo
-    // tres codificaciones; siempre 30 FPS y 512x512.
-    const calidadInicial = duracion > 40 ? 14 : duracion > 25 ? 22 : duracion > 12 ? 34 : 48;
-    const perfiles = [...new Set([calidadInicial, Math.max(0, calidadInicial - 18), 0])];
-    let ultimoError = null;
+    // Compresión adaptativa: primero conserva 512px y 30 FPS; si no entra,
+    // baja únicamente la resolución según el tamaño real obtenido. No recorta
+    // duración ni elimina cuadros para intentar cumplir el límite de WhatsApp.
+    let size = 512;
+    let fps = 30;
     let menorTamano = Infinity;
     let elegido = null;
+    let ultimoError = null;
+    const calidades = [28, 12, 0];
 
-    for (const quality of perfiles) {
-      try {
-        fs.rmSync(tmpOut, { force: true });
-        await execFileAsync("ffmpeg", [
-          "-hide_banner", "-loglevel", "error", "-y",
-          "-threads", "2", "-filter_threads", "2", "-i", tmpIn,
-          "-t", String(duracion),
-          "-vf", "fps=30,scale=512:512:force_original_aspect_ratio=increase:flags=fast_bilinear,crop=512:512,setsar=1",
-          "-c:v", "libwebp", "-lossless", "0", "-compression_level", "3",
-          "-q:v", String(quality), "-loop", "0", "-preset", "picture",
-          "-an", "-fps_mode", "passthrough", tmpOut
-        ], { maxBuffer: 1024 * 1024 * 12, timeout: 75000, killSignal: "SIGKILL" });
+    for (let etapa = 0; etapa < 5 && !elegido; etapa++) {
+      for (const quality of (etapa === 0 ? calidades : [18, 0])) {
+        try {
+          fs.rmSync(tmpOut, { force: true });
+          await execFileAsync("ffmpeg", [
+            "-hide_banner", "-loglevel", "error", "-y",
+            "-threads", "2", "-filter_threads", "2", "-i", tmpIn,
+            "-t", String(duracion),
+            "-vf", `fps=${fps},scale=${size}:${size}:force_original_aspect_ratio=increase:flags=fast_bilinear,crop=${size}:${size},setsar=1`,
+            "-c:v", "libwebp", "-lossless", "0", "-compression_level", "6",
+            "-q:v", String(quality), "-loop", "0", "-preset", "picture",
+            "-an", "-fps_mode", "passthrough", tmpOut
+          ], { maxBuffer: 1024 * 1024 * 12, timeout: 75000, killSignal: "SIGKILL" });
 
-        const candidate = fs.readFileSync(tmpOut);
-        if (candidate.length && candidate.length < menorTamano) menorTamano = candidate.length;
-        if (candidate.length && candidate.length <= maxBytes) {
-          elegido = candidate;
-          console.log(`[ssl] WebP clásico rápido: 30fps, 512px, q${quality}, ${candidate.length}/${maxBytes} bytes`);
-          break;
+          const candidate = fs.readFileSync(tmpOut);
+          if (candidate.length && candidate.length < menorTamano) menorTamano = candidate.length;
+          if (candidate.length && candidate.length <= maxBytes) {
+            elegido = candidate;
+            console.log(`[ss/ssl] WebP adaptativo: ${fps}fps, ${size}px, q${quality}, ${candidate.length}/${maxBytes} bytes`);
+            break;
+          }
+        } catch (e) {
+          ultimoError = e;
+          console.warn(`[ss/ssl] Falló conversión ${size}px q${quality}: `, e.message);
         }
-      } catch (e) {
-        ultimoError = e;
-        console.warn(`[ssl] Falló conversión q${quality}:`, e.message);
+      }
+
+      if (!elegido && etapa < 4 && Number.isFinite(menorTamano)) {
+        // Ajuste proporcional por área, limitado para no destruir la imagen
+        // de golpe. Todas las dimensiones se mantienen múltiplos de 32.
+        const ratio = Math.sqrt(maxBytes / menorTamano);
+        const factor = Math.max(0.72, Math.min(0.88, ratio * 0.92));
+        const next = Math.max(192, Math.floor((size * factor) / 32) * 32);
+        if (next >= size) size = Math.max(192, size - 64);
+        else size = next;
+        menorTamano = Infinity;
       }
     }
 
     if (elegido) return elegido;
     if (Number.isFinite(menorTamano)) {
-      throw new Error(`El WebP se generó, pero supera el límite de WhatsApp incluso con compresión máxima. Menor tamaño: ${Math.ceil(menorTamano / 1024)} KB; objetivo: ${Math.ceil(maxBytes / 1024)} KB. Se conservaron 30 FPS y 512px.`);
+      throw new Error(`El WebP sigue superando el límite de WhatsApp. Menor tamaño: ${Math.ceil(menorTamano / 1024)} KB; objetivo: ${Math.ceil(maxBytes / 1024)} KB. Se intentaron resoluciones desde 512 hasta ${size}px, manteniendo ${fps} FPS y la duración.`);
     }
     const detalle = ultimoError
       ? String(ultimoError.stderr || ultimoError.message || ultimoError).replace(/\\s+/g, " ").trim().slice(-1800)
       : "FFmpeg no produjo un archivo.";
-    throw new Error(`Falló la conversión WebP clásica: ${detalle}`);
+    throw new Error(`Falló la conversión WebP: ${detalle}`);
   } finally {
     fs.rmSync(tmpIn, { force: true });
     fs.rmSync(tmpOut, { force: true });
