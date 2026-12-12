@@ -55,7 +55,7 @@ cd LUCIO-IA
 ### 3️⃣ Instalar los paquetes
 
 ```bash
-npm ci
+bash scripts/install-termux.sh  # Termux (Android)\n# En Debian/Ubuntu/VPS: bash scripts/install-linux.sh
 ```
 
 ### 4️⃣ Iniciar LUCIO-IA
