@@ -207,7 +207,7 @@ function isWebpAnimated(buf) {
 }
 
 // === Conversión a webp ===
-const VF_BASE = "scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1";
+const VF_BASE = "scale=512:512:force_original_aspect_ratio=increase,crop=512:512,setsar=1";
 
 async function imageToWebp(media) {
   const tmpIn = path.join(tempFolder, randomFileName("jpg"));
@@ -246,7 +246,7 @@ async function detectarFpsFuente(input) {
   }
 }
 
-async function videoToWebp(media, seconds = MAX_DURATION) {
+export async function videoToWebp(media, seconds = MAX_DURATION, maxBytes = MAX_STICKER_BYTES) {
   const tmpIn = path.join(tempFolder, randomFileName("mp4"));
   const tmpOut = path.join(tempFolder, randomFileName("webp"));
   try {
@@ -280,7 +280,7 @@ async function videoToWebp(media, seconds = MAX_DURATION) {
           "-an", "-fps_mode", "passthrough", tmpOut
         ], { maxBuffer: 1024 * 1024 * 20, timeout: 90000, killSignal: "SIGKILL" });
         const candidate = fs.readFileSync(tmpOut);
-        if (candidate.length && candidate.length <= MAX_STICKER_BYTES) {
+        if (candidate.length && candidate.length <= maxBytes) {
           out = candidate;
           break;
         }
@@ -293,7 +293,7 @@ async function videoToWebp(media, seconds = MAX_DURATION) {
     if (!out || !out.length) {
       throw new Error(`FFmpeg no pudo generar el WebP${ultimoError ? `: ${ultimoError.message}` : "."}`);
     }
-    if (out.length > MAX_STICKER_BYTES) {
+    if (out.length > maxBytes) {
       throw new Error("El video no se pudo comprimir al límite de WhatsApp. Prueba con un clip más corto.");
     }
     return out;
