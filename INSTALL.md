@@ -1,126 +1,325 @@
-# Instalación completa — LUCIO-IA 1.5.0
+# 📘 Instalación completa de LUCIO-IA 1.5.0
 
-Esta guía corresponde al paquete de este repositorio. Seguí los pasos en orden.
+¡Bienvenido! 👋 Esta guía te acompaña desde la preparación del dispositivo hasta el primer inicio del bot.
 
-## 1. Requisitos
+**Seguí los pasos en orden.** Copiá los comandos de a uno y esperá a que termine cada uno antes de continuar.
 
-| Herramienta | Versión | Uso |
+> ⚠️ Esta guía corresponde al código que está en este repositorio. No garantiza que todos los proveedores externos o servicios de descarga estén disponibles permanentemente.
+
+---
+
+## 🗺️ Antes de empezar
+
+Elegí dónde vas a ejecutar LUCIO-IA:
+
+- 📱 **Android:** Termux.
+- 🐧 **Servidor:** Debian, Ubuntu o VPS.
+
+Vas a necesitar conexión a Internet y espacio libre para descargar e instalar los paquetes.
+
+## 1️⃣ Requisitos necesarios
+
+| Herramienta | Versión / requisito | ¿Para qué sirve? |
 |---|---|---|
-| Node.js | >= 20.0.0; recomendado 22 LTS | Ejecuta LUCIO-IA. |
-| npm | Incluido con Node.js | Instala paquetes y lee package-lock.json. |
-| Yarn Classic | 1.22.22 declarado en package.json | Gestor de paquetes alternativo. |
-| Git | Versión disponible | Clona el proyecto y descarga Baileys desde GitHub. |
-| FFmpeg | Versión disponible | Procesamiento de audio, video y stickers. |
-| Python 3 | Versión disponible | Compilación de módulos nativos cuando sea necesaria. |
-| make y compilador C/C++ | Versión disponible | Compilación de better-sqlite3, canvas u otros módulos nativos. |
+| Node.js | 20 o superior; recomendado 22 LTS | Ejecuta el bot. |
+| npm | Incluido con Node.js | Instala las dependencias. |
+| Git | Versión disponible | Descarga el repositorio y Baileys. |
+| FFmpeg | Versión disponible | Procesa audio, video y stickers. |
+| Python 3 | Versión disponible | Puede compilar módulos nativos. |
+| Make y compilador C/C++ | Según el sistema | Compilan paquetes nativos cuando hace falta. |
+| Yarn Classic | 1.22.22, opcional | Gestor alternativo declarado por el proyecto. |
 
-Verificá:
-    node -v
-    npm -v
-    git --version
-    ffmpeg -version
-    python3 --version
+## 2️⃣ Preparar Android con Termux
 
-## 2. Descargar el proyecto
+> 📲 Abrí Termux. Ejecutá cada línea por separado.
 
-    git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
-    cd LUCIO-IA
+**Paso 1 — Actualizar los paquetes**
 
-Si usás el ZIP, extraelo y entrá en la carpeta donde está package.json.
+```bash
+pkg update
+```
 
-## 3. Preparar Linux / Ubuntu / VPS
+**Paso 2 — Completar la actualización**
 
-    sudo apt update
-    sudo apt install -y git ffmpeg python3 make g++ build-essential
+```bash
+pkg upgrade -y
+```
 
-Canvas puede requerir además bibliotecas de desarrollo del sistema (Cairo, Pango, JPEG, GIF y librsvg). Instalalas si la compilación de canvas informa que faltan. Sharp puede utilizar binarios precompilados o requerir bibliotecas compatibles según arquitectura.
+**Paso 3 — Instalar Node.js, Git y herramientas multimedia**
 
-Instalá Node.js 20 o superior. Se recomienda Node.js 22 LTS. Comprobá que node -v muestre una versión compatible.
+```bash
+pkg install -y nodejs-lts git ffmpeg
+```
 
-## 4. Preparar Termux / Android
+**Paso 4 — Instalar herramientas de compilación**
 
-    pkg update && pkg upgrade -y
-    pkg install -y nodejs-lts git ffmpeg python make clang
+```bash
+pkg install -y python make clang
+```
 
-Comprobá:
-    node -v
-    npm -v
-    git --version
-    ffmpeg -version
-    python --version
+**Paso 5 — Comprobar Node.js**
 
-La disponibilidad de paquetes nativos depende de la arquitectura y de la versión de Termux. Si canvas o better-sqlite3 no compilan, revisá las dependencias de compilación indicadas por el error.
+```bash
+node -v
+```
 
-## 5. Instalar paquetes de Node.js
+**Paso 6 — Comprobar npm**
 
-El archivo package.json declara todas las dependencias de la aplicación. El proyecto declara Yarn Classic 1.22.22 y el repositorio incluye package-lock.json.
+```bash
+npm -v
+```
 
-Opción A — npm:
-    npm install
+**Paso 7 — Comprobar Git**
 
-Opción B — Yarn Classic:
-    npm install -g yarn@1.22.22
-    yarn install
+```bash
+git --version
+```
 
-Usá un solo gestor de paquetes para esa instalación. No mezcles npm y Yarn en la misma carpeta ni elimines los archivos de bloqueo sin motivo.
+**Paso 8 — Comprobar FFmpeg**
 
-La lista completa de dependencias, sus versiones declaradas y sus funciones está en DEPENDENCIAS.md.
+```bash
+ffmpeg -version
+```
 
-## 6. Dependencias especiales
+**Paso 9 — Comprobar Python**
 
-- Baileys se obtiene desde GitHub mediante la dependencia declarada en package.json. Git y acceso de red a GitHub son necesarios.
-- better-sqlite3 contiene código nativo y puede necesitar compilación.
-- canvas puede necesitar bibliotecas del sistema como Cairo y Pango.
-- fluent-ffmpeg requiere que FFmpeg esté instalado por separado y disponible en PATH.
-- sharp procesa imágenes y puede depender de binarios compatibles con el sistema.
-- nodemon es una dependencia de desarrollo; no es necesaria para el arranque normal.
+```bash
+python --version
+```
 
-Si el hosting bloquea dependencias Git, la instalación de Baileys puede fallar aunque npm funcione. No cambies la dependencia a otro repositorio o versión sin probar el bot.
+✅ Si los comandos muestran sus versiones, seguí con el paso 4.
 
-## 7. Configurar propietario y servicios externos
+## 3️⃣ Preparar Linux, Ubuntu, Debian o VPS
 
-1. Abrí el archivo de configuración del propietario incluido en el proyecto.
-2. Configurá el número autorizado en el formato esperado por el código.
-3. Mantené un único propietario si esa es la configuración que querés utilizar.
-4. Revisá los plugins que requieren servicios externos y configurá tus propias API keys donde cada plugin las lea.
-5. No publiques tokens, claves, contraseñas, sesiones ni archivos .env con valores reales.
+> 🖥️ Abrí la terminal del servidor. Si tu proveedor usa otro sistema operativo, adaptá los paquetes a esa distribución.
 
-Los servicios externos pueden tener límites, interrupciones o cambios propios. Un error de proveedor no siempre es un error de instalación.
+**Paso 1 — Actualizar la lista de paquetes**
 
-## 8. Iniciar y vincular WhatsApp
+```bash
+sudo apt update
+```
 
-    npm start
+**Paso 2 — Instalar herramientas necesarias**
 
-Seguí las indicaciones de la terminal para vincular WhatsApp. No compartas el código de vinculación ni la carpeta de autenticación.
+```bash
+sudo apt install -y git ffmpeg python3 make g++ build-essential
+```
 
-Scripts adicionales declarados en package.json:
-- npm run qr: modo QR.
-- npm run code: modo código.
-- npm run dev: modo desarrollo con nodemon.
+**Paso 3 — Comprobar Git**
 
-## 9. Actualizar el bot
+```bash
+git --version
+```
 
-Guardá una copia privada de la configuración, las bases de datos y la sesión. Después:
+**Paso 4 — Comprobar FFmpeg**
 
-    git pull
-    npm install
-    npm start
+```bash
+ffmpeg -version
+```
 
-No copies node_modules entre Android, Windows y Linux. Instalá las dependencias en el mismo sistema donde se ejecutará el bot.
+**Paso 5 — Comprobar Python**
 
-## 10. Solución de problemas
+```bash
+python3 --version
+```
 
-| Error | Qué revisar |
+**Paso 6 — Instalar Node.js**
+
+Instalá Node.js 20 o superior. Se recomienda Node.js 22 LTS. El método depende de la distribución y del proveedor del VPS.
+
+**Paso 7 — Comprobar Node.js y npm**
+
+```bash
+node -v
+```
+
+```bash
+npm -v
+```
+
+⚠️ Si el hosting no permite instalar paquetes del sistema o dependencias desde GitHub, consultá con el proveedor antes de continuar.
+
+## 4️⃣ Descargar LUCIO-IA
+
+Estos pasos son iguales en Termux y Linux.
+
+**Paso 1 — Clonar el repositorio**
+
+```bash
+git clone https://github.com/EzequielMunoz123/LUCIO-IA.git
+```
+
+**Paso 2 — Entrar en la carpeta**
+
+```bash
+cd LUCIO-IA
+```
+
+**Paso 3 — Comprobar que estás en el lugar correcto**
+
+```bash
+ls
+```
+
+Tenés que encontrar el archivo `package.json`. Si no aparece, no continúes: revisá en qué carpeta estás.
+
+## 5️⃣ Instalar las dependencias de Node.js
+
+El proyecto declara Yarn Classic 1.22.22 y el repositorio incluye `package-lock.json`. Para una instalación habitual con npm:
+
+**Paso 1 — Instalar los paquetes**
+
+```bash
+npm install
+```
+
+**Paso 2 — Esperar a que finalice**
+
+No cierres Termux ni la terminal mientras npm instala los paquetes.
+
+**Paso 3 — Revisar el resultado**
+
+Si npm termina sin errores, podés continuar con la configuración.
+
+### 🧶 Alternativa: instalar con Yarn Classic
+
+Usá esta alternativa solamente si elegís Yarn. No mezcles npm y Yarn dentro de la misma instalación.
+
+**Paso A — Instalar Yarn**
+
+```bash
+npm install -g yarn@1.22.22
+```
+
+**Paso B — Instalar los paquetes**
+
+```bash
+yarn install
+```
+
+## 6️⃣ Configurar propietario y servicios externos
+
+🔐 Antes de iniciar el bot:
+
+1. Abrí `owner.json` y revisá el formato de configuración que utiliza esta versión.
+2. Colocá el número autorizado con el formato esperado por el código.
+3. Conservá un solo propietario si esa es la configuración que querés utilizar.
+4. Revisá los plugins que utilizan servicios externos.
+5. Configurá tus propias claves API donde cada plugin las lea.
+6. Guardá una copia privada de los archivos de configuración.
+
+⚠️ **Nunca publiques claves API, tokens, contraseñas, sesiones ni archivos `.env` con credenciales reales.**
+
+Los proveedores externos pueden cambiar sus límites, bloquear solicitudes o dejar de funcionar. Eso no significa necesariamente que la instalación local esté mal.
+
+## 7️⃣ Iniciar el bot
+
+Desde la carpeta que contiene `package.json`, ejecutá:
+
+```bash
+npm start
+```
+
+📲 Seguí las instrucciones que aparezcan en la terminal para vincular WhatsApp.
+
+- No compartas el QR ni el código de vinculación.
+- No compartas la carpeta de sesión.
+- Mantené abierta la terminal mientras quieras que el proceso siga funcionando.
+
+### Otros modos declarados en package.json
+
+| Comando | Uso |
 |---|---|
-| npm o node no se encuentran | Instalación de Node.js y PATH. |
-| Fallo al descargar Baileys | Git instalado, acceso a GitHub y restricciones del hosting. |
-| better-sqlite3 no compila | Versión de Node, Python, make y compilador C/C++. |
-| canvas no compila | Bibliotecas de desarrollo Cairo/Pango/JPEG/GIF/librsvg y compilador. |
-| FFmpeg no encontrado | Instalar FFmpeg y verificar PATH con ffmpeg -version. |
-| API o descarga falla | Clave propia, límites del proveedor, servicio y conexión. |
-| WhatsApp no vincula | Revisar log, red y compatibilidad de Baileys. Nunca compartir sesión. |
-| Un comando no responde | Verificar que el plugin esté incluido/cargado y usar el prefijo configurado. |
+| `npm run qr` | Inicia el modo QR. |
+| `npm run code` | Inicia el modo de código. |
+| `npm run dev` | Modo de desarrollo con nodemon. |
 
-## 11. Seguridad
+## 8️⃣ Actualizar el bot
 
-No publiques sesiones de WhatsApp, API keys, tokens, contraseñas, archivos .env reales, bases de datos privadas, números de terceros ni logs sensibles. Cada instalación debe utilizar sus propias credenciales y datos.
+Antes de actualizar, hacé una copia privada de la configuración, bases de datos y sesión.
+
+**Paso 1 — Entrar en la carpeta**
+
+```bash
+cd LUCIO-IA
+```
+
+**Paso 2 — Descargar los cambios**
+
+```bash
+git pull
+```
+
+**Paso 3 — Actualizar dependencias**
+
+```bash
+npm install
+```
+
+**Paso 4 — Iniciar**
+
+```bash
+npm start
+```
+
+⚠️ No copies la carpeta `node_modules` de Android a Linux, Windows o viceversa. Instalá las dependencias en el mismo sistema donde se ejecutará el bot.
+
+## 9️⃣ Solución de problemas
+
+| Mensaje o problema | Qué revisar |
+|---|---|
+| `node: command not found` | Node.js no está instalado o no está en PATH. |
+| `npm: command not found` | Revisá la instalación de Node.js y npm. |
+| Error al descargar Baileys | Git, conexión a GitHub y restricciones del hosting. |
+| Error de compilación de `better-sqlite3` | Node.js, Python, Make y compilador C/C++. |
+| Error de compilación de `canvas` | Bibliotecas Cairo, Pango, JPEG, GIF, librsvg y compilador. |
+| `ffmpeg: command not found` | Instalá FFmpeg y verificá PATH. |
+| Error de API o descarga | Revisá la clave, límites, proveedor y conexión. |
+| WhatsApp no se vincula | Revisá el log, la red y la compatibilidad de Baileys. |
+| Un comando no responde | Revisá que el plugin exista, se cargue y uses el prefijo configurado. |
+
+### 🔎 Comandos útiles para revisar el entorno
+
+**Ver Node.js**
+
+```bash
+node -v
+```
+
+**Ver npm**
+
+```bash
+npm -v
+```
+
+**Ver FFmpeg**
+
+```bash
+ffmpeg -version
+```
+
+**Verificar que estás en la carpeta del bot**
+
+```bash
+ls package.json
+```
+
+## 🔟 Seguridad y copias de respaldo
+
+Antes de modificar o actualizar:
+
+- 💾 Respaldá la configuración y las bases de datos.
+- 🔒 Protegé la sesión de WhatsApp.
+- 🗝️ No publiques API keys ni contraseñas.
+- 🚫 No compartas códigos QR ni códigos de vinculación.
+- 👤 Revisá quién tiene acceso al servidor y al repositorio.
+
+---
+
+<div align="center">
+
+**💜 LUCIO-IA 1.5.0 · Instalación paso a paso**
+
+*Si seguís el orden de esta guía, vas a poder identificar en qué paso aparece cualquier error.*
+
+</div>
