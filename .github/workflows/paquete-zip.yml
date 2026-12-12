@@ -14,12 +14,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Crear ZIP completo con archivos versionados
         run: |
-          git archive --format=zip --prefix=LUCIO-IA-1.5.0/ HEAD > LUCIO-IA-1.5.0-STICKERS-ENLACE.zip
-          test -s LUCIO-IA-1.5.0-STICKERS-ENLACE.zip
+          git archive --format=zip --prefix=LUCIO-IA-1.5.0/ HEAD -o "$RUNNER_TEMP/LUCIO-IA-1.5.0-STICKERS-ENLACE.zip"
+          test -s "$RUNNER_TEMP/LUCIO-IA-1.5.0-STICKERS-ENLACE.zip"
       - name: Publicar ZIP
         uses: actions/upload-artifact@v4
         with:
           name: LUCIO-IA-1.5.0-STICKERS-ENLACE
-          path: LUCIO-IA-1.5.0-STICKERS-ENLACE.zip
+          path: ${{ runner.temp }}/LUCIO-IA-1.5.0-STICKERS-ENLACE.zip
           if-no-files-found: error
           retention-days: 7
