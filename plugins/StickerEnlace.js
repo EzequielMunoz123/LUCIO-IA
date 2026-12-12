@@ -1,3 +1,4 @@
+// Resolución de audio separado y URLs firmadas: integración con /ss.
 import fs from "fs";
 import os from "os";
 import path from "path";
