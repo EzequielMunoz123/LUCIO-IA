@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Crear ZIP completo con archivos versionados
         run: |
-          git archive --format=zip --prefix=LUCIO-IA-1.5.0/ HEAD -o "$RUNNER_TEMP/LUCIO-IA-1.5.0-STICKERS-ENLACE.zip"
+          git archive --format=zip --prefix=LUCIO-IA-1.5.0/ --output="$RUNNER_TEMP/LUCIO-IA-1.5.0-STICKERS-ENLACE.zip" HEAD
           test -s "$RUNNER_TEMP/LUCIO-IA-1.5.0-STICKERS-ENLACE.zip"
       - name: Publicar ZIP
         uses: actions/upload-artifact@v4
