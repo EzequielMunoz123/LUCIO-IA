@@ -87,7 +87,9 @@ async function metadata(buffer, msg, provider) {
     const head=Buffer.from([0x49,0x49,0x2A,0,8,0,0,0,1,0,0x41,0x57,7,0,0,0,0,0,0x16,0,0,0]);
     const json=Buffer.from(JSON.stringify(data)), exif=Buffer.concat([head,json]); exif.writeUIntLE(json.length,14,4);
     const img=new webp.Image(); await img.load(input); img.exif=exif; await img.save(output);
-    return fs.readFileSync(output);
+    const final=fs.readFileSync(output);
+    if(final.length>MAX_BYTES) throw new Error("El sticker supera el límite de WhatsApp al agregar los metadatos.");
+    return final;
   } finally { fs.rmSync(input,{force:true}); fs.rmSync(output,{force:true}); }
 }
 const handler = async (msg,{conn,args=[],command}) => {
@@ -112,7 +114,8 @@ const handler = async (msg,{conn,args=[],command}) => {
     await conn.sendMessage(chat,{react:{text:"✅",key:msg.key}}).catch(()=>{});
   } catch(e) {
     console.error("[StickerEnlace:"+provider+"]",e);
-    await conn.sendMessage(chat,{contextInfo:canal(),text:"❌ No pude crear el sticker.\n\n"+String(e?.message||e).slice(0,450)},{quoted:msg});
+    const detail=e?.message==="NO_AUDIO" ? "El video que devolvió la plataforma no contiene una pista de audio. No envié un sticker mudo." : String(e?.message||e).slice(0,450);
+    await conn.sendMessage(chat,{contextInfo:canal(),text:"❌ No pude crear el sticker con audio.\n\n"+detail},{quoted:msg});
     await conn.sendMessage(chat,{react:{text:"❌",key:msg.key}}).catch(()=>{});
   } finally { fs.rmSync(input,{force:true}); fs.rmSync(output,{force:true}); }
 };
