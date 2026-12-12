@@ -19,13 +19,13 @@ const isUrl = value => { try { return ["http:", "https:"].includes(new URL(value
 
 function providerUrl(provider, value) {
   const host = new URL(value).hostname.toLowerCase();
-  if (provider === "tiktok") return /(^|\\.)tiktok\\.com$/.test(host);
-  if (provider === "youtube") return /(^|\\.)youtube\\.com$|(^|\\.)youtu\\.be$/.test(host);
-  return /(^|\\.)instagram\\.com$|(^|\\.)instagr\\.am$/.test(host);
+  if (provider === "tiktok") return /(^|\.)tiktok\.com$/.test(host);
+  if (provider === "youtube") return /(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(host);
+  return /(^|\.)instagram\.com$|(^|\.)instagr\.am$/.test(host);
 }
 function findVideo(value, depth = 0) {
   if (!value || depth > 8) return "";
-  if (typeof value === "string") return isUrl(value) && /\\.(mp4|m4v|mov|webm)([?#]|$)/i.test(value) ? value : "";
+  if (typeof value === "string") return isUrl(value) && /\.(mp4|m4v|mov|webm)([?#]|$)/i.test(value) ? value : "";
   if (Array.isArray(value)) { for (const v of value) { const found = findVideo(v, depth + 1); if (found) return found; } return ""; }
   if (typeof value !== "object") return "";
   const preferred = [value.video, value.video_hd, value.video_sd, value.media?.video, value.media?.video_hd, value.media?.video_sd, value.url, value.dl, value.download, value.downloadUrl, value.download_url, value.src, value.media?.url];
@@ -61,7 +61,7 @@ async function youtube(url) {
 async function download(url, file) {
   const r = await axios.get(url, { responseType: "stream", timeout: 240000, maxRedirects: 5, headers: { "User-Agent": "Mozilla/5.0", Accept: "*/*" }, validateStatus: () => true });
   if (r.status >= 400) throw new Error("Error al obtener el video: HTTP " + r.status);
-  if (/text\\/html|application\\/json/i.test(String(r.headers["content-type"] || ""))) throw new Error("La API devolvió una página en vez del video.");
+  if (/text\/html|application\/json/i.test(String(r.headers["content-type"] || ""))) throw new Error("La API devolvió una página en vez del video.");
   await new Promise((resolve, reject) => { const w = fs.createWriteStream(file); r.data.pipe(w); w.on("finish", resolve); w.on("error", reject); r.data.on("error", reject); });
   if (!fs.existsSync(file) || fs.statSync(file).size < 1024) throw new Error("El video descargado está vacío.");
 }
