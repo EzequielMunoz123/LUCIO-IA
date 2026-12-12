@@ -217,7 +217,7 @@ function squareFilter(size = 512, crop = null, fps = null) {
 async function detectVideoBorders(input) {
   try {
     const { stderr = "" } = await execFileAsync("ffmpeg", ["-hide_banner", "-t", "2", "-i", input, "-vf", "cropdetect=limit=0.08:round=2:reset=0", "-an", "-f", "null", "-"], { maxBuffer: 1024 * 1024 * 8, timeout: 20000 });
-    const matches = [...String(stderr).matchAll(/crop=(\\d+):(\\d+):(\\d+):(\\d+)/g)];
+    const matches = [...String(stderr).matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)];
     if (!matches.length) return null;
     const [w, h, x, y] = matches[matches.length - 1].slice(1).map(Number);
     const probe = await execFileAsync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0", input], { maxBuffer: 1024 * 1024, timeout: 15000 });
@@ -468,7 +468,7 @@ export async function videoSeconds(buffer, fallback = 0) {
   try {
     fs.writeFileSync(tmpIn, buffer);
     const { stdout } = await execFileAsync("ffprobe", [
-      "-v", "error", "-show_entries", "format=duration",
+      "-v", "error", "-show_entries", "stream=duration",
       "-of", "default=noprint_wrappers=1:nokey=1", tmpIn
     ], { maxBuffer: 1024 * 1024, timeout: 30000 });
     const sec = Number(String(stdout || "").trim());
