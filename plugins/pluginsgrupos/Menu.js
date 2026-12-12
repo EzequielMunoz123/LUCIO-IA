@@ -32,6 +32,8 @@ const handler = async (msg, { conn, usedPrefix }) => {
       ] },
       { titulo: "🎨 STICKERS Y MULTIMEDIA", items: [
         `${p}s / qc / qc2 / texto — crear stickers`, `${p}ss / ssa — sticker con audio`,
+        `${p}stk — sticker animado desde TikTok con audio`, `${p}syt — sticker animado desde YouTube con audio`,
+        `${p}sig — sticker animado desde Instagram con audio`,
         `${p}recortar — guía y selección de formato`, `${p}recortar 1–10 — elegir proporción`,
         `${p}recortar mp3 — cortar un fragmento de audio`, `${p}mixemoji / aniemoji`,
         `${p}addco / delco`, `${p}sks / guarsk / versk / sendsk`
